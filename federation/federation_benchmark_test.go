@@ -135,10 +135,12 @@ func remoteCountName(n int) string {
 // BenchmarkMergedReadAndStatuses quantifies the cost the two accessors share:
 // CachedResponse and SourceStatuses each perform their own
 // one-parallel-fetch-per-remote pass, so a dashboard that needs both pays for
-// both. The three shapes are the actual choices a caller has — read the merged
-// document, read the per-remote roll-up, or read both — over four remotes.
+// both. The shapes are the actual choices a caller has — read the merged
+// document, read the per-remote roll-up, read both, or read one combined
+// view — over four remotes.
 // Recorded numbers live in docs/accessor-read-cost-design.md, which also
-// records why merging the two read paths was rejected.
+// records why the combined accessor (read_view) was initially rejected and
+// what evidence reopened it.
 func BenchmarkMergedReadAndStatuses(b *testing.B) {
 	const remotes = 4
 
@@ -151,6 +153,9 @@ func BenchmarkMergedReadAndStatuses(b *testing.B) {
 		{name: "both", run: func(fed *federation.Prober) {
 			_ = fed.CachedResponse()
 			_ = fed.SourceStatuses()
+		}},
+		{name: "read_view", run: func(fed *federation.Prober) {
+			_, _ = fed.ReadView()
 		}},
 	}
 

@@ -249,13 +249,45 @@ func (p *Prober) CachedResponse() health.Response {
 // cachedResponse is CachedResponse with an explicit context: handlers pass
 // the request's context so a disconnected caller cancels its fetches.
 func (p *Prober) cachedResponse(ctx context.Context) health.Response {
-	resp := p.merge(p.fetchAll(ctx))
+	return p.overlayDrain(p.merge(p.fetchAll(ctx)))
+}
 
-	// Drain overlay, mirroring [health.Probe.CachedResponse]: the flag is
-	// consulted live on every read, so a hub marked mid-flight flips to 503
-	// on the next request even with every remote still healthy. The
-	// StartupHandler discards this response and LivenessHandler never
-	// fetches, so the overlay reaches exactly the surfaces it must.
+// ReadView returns the merged response AND the per-remote roll-up statuses
+// from ONE parallel fetch pass: one HTTP request per remote, total. It is
+// the read a hub dashboard needs — render the merged document, then escalate
+// each source card with its own verdict — which otherwise costs two passes
+// ([Prober.CachedResponse] plus [Prober.SourceStatuses], one fetch per
+// remote each).
+//
+// The two outputs are exactly what those two accessors return: the response
+// carries the same merge and drain overlay, and the statuses follow
+// [Prober.SourceStatuses]'s rules (an unreachable or draining remote reports
+// [health.StatusFail] for itself). Neither output advances a startup latch
+// differently: a successful fetch latches its remote here too, exactly as on
+// any other read.
+//
+// This is a fetch-count optimization, not a cache: the view is live, computed
+// from this call's fetches, so the merge-on-read contract is unchanged. See
+// docs/federation-read-view-design.md.
+func (p *Prober) ReadView() (health.Response, map[string]health.Status) {
+	return p.readView(context.Background())
+}
+
+// readView is ReadView with an explicit context, mirroring cachedResponse.
+func (p *Prober) readView(ctx context.Context) (health.Response, map[string]health.Status) {
+	fetched := p.fetchAll(ctx)
+
+	return p.overlayDrain(p.merge(fetched)), foldSourceStatuses(fetched)
+}
+
+// overlayDrain applies the one-way drain overlay, mirroring
+// [health.Probe.CachedResponse]: the flag is consulted live on every read, so
+// a hub marked mid-flight flips to 503 on the next request even with every
+// remote still healthy. The StartupHandler discards this response and
+// LivenessHandler never fetches, so the overlay reaches exactly the surfaces
+// it must. It never rewrites per-remote statuses — the drain is a property of
+// this hub, not of any remote.
+func (p *Prober) overlayDrain(resp health.Response) health.Response {
 	if p.shuttingDown.Load() {
 		resp.ShuttingDown = true
 		resp.Status = health.StatusFail

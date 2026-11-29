@@ -30,12 +30,15 @@ type fetchedRemote struct {
 
 // SourceStatuses folds every remote's own document to its roll-up status:
 // one entry per remote name, from the same one-parallel-fetch-per-remote
-// pass [Prober.CachedResponse] performs (so calling both costs two passes;
-// a caller that needs the merged document should read only that, and fold
-// per-remote verdicts from its namespaced keys). It answers the per-remote
-// question a hub dashboard
-// asks next — "is remote api healthy overall?" — without refolding
-// "api/*" check keys.
+// pass [Prober.CachedResponse] performs. It answers the per-remote question
+// a hub dashboard asks next — "is remote api healthy overall?" — without
+// refolding "api/*" check keys.
+//
+// Calling this alongside [Prober.CachedResponse] costs TWO passes: each is
+// one fetch per remote. A caller that needs both from the same read must
+// use [Prober.ReadView] instead — that is exactly the hub case (render a
+// merged document AND escalate source cards), and on the deployed
+// ten-remote hub the duplicate pass doubled loopback traffic.
 //
 // An unreachable or undecodable remote reports [health.StatusFail] for
 // itself, mirroring its synthetic "name/reachable" row; a remote whose
@@ -52,18 +55,25 @@ type fetchedRemote struct {
 // capability interface covers both merge surfaces. See
 // docs/federation-source-statuses-design.md.
 func (p *Prober) SourceStatuses() map[string]health.Status {
-	statuses := make(map[string]health.Status, len(p.states))
+	return foldSourceStatuses(p.fetchAll(context.Background()))
+}
 
-	for _, fetched := range p.fetchAll(context.Background()) {
-		name := fetched.state.remote.Name
-		if !fetched.result.ok {
+// foldSourceStatuses derives the per-remote verdicts from one fetch pass's
+// results. It is pure, so [Prober.ReadView] serves the merged document and
+// these verdicts from the SAME fetches instead of paying a second pass.
+func foldSourceStatuses(fetched []fetchedRemote) map[string]health.Status {
+	statuses := make(map[string]health.Status, len(fetched))
+
+	for _, done := range fetched {
+		name := done.state.remote.Name
+		if !done.result.ok {
 			statuses[name] = health.StatusFail
 
 			continue
 		}
 
-		status := fetched.result.resp.Status
-		if fetched.result.resp.ShuttingDown {
+		status := done.result.resp.Status
+		if done.result.resp.ShuttingDown {
 			status = health.StatusFail
 		}
 

@@ -22,6 +22,9 @@ import (
 // result between requests, which is the only way to tell "evaluated now" from
 // "served the Start snapshot".
 
+// errServiceDown is the check failure behind flippableProbe's broken state.
+var errServiceDown = errors.New("down")
+
 // flippableProbe builds a live-mode probe whose single check reports fail once
 // broken is set. batches counts evaluations so a test can also pin how often
 // the batch actually ran.
@@ -35,17 +38,16 @@ func flippableProbe(
 
 	var batches atomic.Int64
 
-	base := []health.Option{
+	opts = append([]health.Option{
 		health.WithRefreshInterval(0),
 		health.WithCriticalServices("svc"),
-	}
-	opts = append(base, opts...)
+	}, opts...)
 
 	probe := health.NewWithHealthCheck(func(context.Context) map[string]error {
 		batches.Add(1)
 
 		if broken.Load() {
-			return map[string]error{"svc": errors.New("down")}
+			return map[string]error{"svc": errServiceDown}
 		}
 
 		return map[string]error{"svc": nil}

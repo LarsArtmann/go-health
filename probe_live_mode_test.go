@@ -136,6 +136,7 @@ func TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot(t *testing.T) {
 
 	time.Sleep(5 * time.Millisecond)
 	broken.Store(true)
+
 	before := batches.Load()
 
 	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusServiceUnavailable {
@@ -150,6 +151,7 @@ func TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot(t *testing.T) {
 	}
 
 	cached := probe.CachedResponse()
+
 	check, ok := cached.Checks["svc"]
 	if !ok {
 		t.Fatalf(

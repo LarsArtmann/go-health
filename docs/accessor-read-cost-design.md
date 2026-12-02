@@ -102,20 +102,20 @@ startup latches, exactly as `CachedResponse` does), and the pure
 
 The 2026-10-27 rejection rested on two costs, neither of which materialized:
 
-| Rejected because                                   | Why `ReadView` avoids it                                                                                                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The latch asymmetry would become a mode flag       | It is a separate method, not a flag on an existing one. The asymmetry is expressed structurally: `CachedResponse`/`ReadView` are the latching reads, `SourceStatuses` is the non-latching read.               |
-| It couples the two folds                           | The folds stay separate functions; they only share input. `foldSourceStatuses` is pure and is the single implementation behind `SourceStatuses` too, so the two accessors cannot drift apart.                 |
-| A new public type for a consumer population of one | There is no new type (a pair of existing ones), and the consumer is the dashboard every hub runs.                                                                                                             |
+| Rejected because                                   | Why `ReadView` avoids it                                                                                                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The latch asymmetry would become a mode flag       | It is a separate method, not a flag on an existing one. The asymmetry is expressed structurally: `CachedResponse`/`ReadView` are the latching reads, `SourceStatuses` is the non-latching read. |
+| It couples the two folds                           | The folds stay separate functions; they only share input. `foldSourceStatuses` is pure and is the single implementation behind `SourceStatuses` too, so the two accessors cannot drift apart.   |
+| A new public type for a consumer population of one | There is no new type (a pair of existing ones), and the consumer is the dashboard every hub runs.                                                                                               |
 
 ### Measurement
 
 Same benchmark, 4 remotes over loopback, `-benchmem -count=3`, 2026-12-02:
 
-| Shape       | ns/op (3 runs) | B/op (3 runs)  | allocs/op |
-| ----------- | -------------- | -------------- | --------- |
-| `both`      | 678 k-774 k    | 75.0-76.5 kB   | 705-708   |
-| `read_view` | 471 k-484 k    | 39.2-40.1 kB   | 357-358   |
+| Shape       | ns/op (3 runs) | B/op (3 runs) | allocs/op |
+| ----------- | -------------- | ------------- | --------- |
+| `both`      | 678 k-774 k    | 75.0-76.5 kB  | 705-708   |
+| `read_view` | 471 k-484 k    | 39.2-40.1 kB  | 357-358   |
 
 Bytes and allocations halve, as the original record predicted for one pass
 instead of two. The single `fetchAll` count is pinned by

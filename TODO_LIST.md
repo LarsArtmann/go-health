@@ -23,6 +23,26 @@
 | IN_PROGRESS | Actively being worked on.                               |
 | BLOCKED     | Cannot proceed, external dependency or decision needed. |
 
+## Docs, marketing and the missing skill (harvested 2026-12-02)
+
+Source: 39 consumer reviews synthesized in
+[docs/research/2026-12-02_consumer-review-docs-marketing-skills.html](docs/research/2026-12-02_consumer-review-docs-marketing-skills.html).
+Plan of record with 25 milestones and 117 sub-tasks:
+[docs/planning/2026-12-02_06-27_from-undiscoverable-to-unmissable-docs-marketing-skill-pareto-plan.md](docs/planning/2026-12-02_06-27_from-undiscoverable-to-unmissable-docs-marketing-skill-pareto-plan.md).
+
+| Task                                                                                                                                                                                    | Status  | Impact | Effort | Evidence / next action                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ship a `go-health` skill** (`.agents/skills/go-health/SKILL.md`, router style, link-checked, fan-out symlink) plan M01-M05                                                            | TODO    | High   | 4h     | No skill exists; httputil, samber-do, cqrs-htmx, cmdguard, go-aichat each have one. One review invented a `Registry` API; 21 cite library source by line.   |
+| **README re-lead**: retire the samber/do tagline in all four homes, `NewChecks` Quick Start, "Is this for you?" stop table (M06-M07)                                                    | TODO    | High   | 3h     | At least 14 reviews repeat "requires samber/do" after v0.8.0; 15 establish non-fit from scratch. Tagline lives at `README.md:7`, `doc.go:1`, `AGENTS.md:3`. |
+| **`docs/sharp-edges.md`**: eleven footguns with recipes, Troubleshooting linked to it (M08)                                                                                             | TODO    | High   | 2h     | 16 reviews learned the stamp-or-panic contract from the CHANGELOG; lazy services, warn-stays-200, `health.Off`, batch-only timeout each found in source.    |
+| **Migration cookbook + "Ways to reach go-health" + "Bumping go-health"** pages (M09-M11)                                                                                                | TODO    | High   | 4h     | 13 fit-but-not-adopted reviews each wrote their own snippet; bridge passthrough (preset passes zero options) is undocumented; lockstep bumps improvised.    |
+| **One fleet number with a counting rule**, gated in docs-check (M12)                                                                                                                    | TODO    | Med    | 1h     | README 15+16, adoption matrix "all 14 direct", consumer STACK.md 22 and 30.                                                                                 |
+| **Fix the Fleet skew CI job** (M13)                                                                                                                                                     | TODO    | Med    | 45min  | Red every week since at least 2026-11-02: `gh api user` fails under `GITHUB_TOKEN`, so `auto` falls to `--source local`, which has no checkout root on CI.  |
+| Owner decision: stability promise or v1.0 date (M18)                                                                                                                                    | BLOCKED | High   | 30min  | go-cqrs-lite and invoices name v1.0 as their adoption trigger; journal: "0.x churn is real".                                                                |
+| Owner decision: do-free module or document the exclusion (M19)                                                                                                                          | BLOCKED | Med    | 30min  | Cyberdom, summit-planner, project-discovery-daemon rejected the do edge by name.                                                                            |
+| Owner decision: per-check severity override go/no-go (M23)                                                                                                                              | BLOCKED | Med    | 30min  | `docs/check-severity-override-design.md` is PROPOSED; go-taskqueue, Cyberdom, dnsblockd wait on it. Ties to the blocked go-taskqueue row below.             |
+| Cross-repo: go-appkit preset `HealthOptions` passthrough + `NoDashboard` panic issues (M20); hand-offs to five fit-not-adopted repos (M17); cross-links from three sibling skills (M16) | TODO    | High   | 3h     | Needs source-level verification on current appkit before filing (`verify-before-filing`), then the owner's push or post.                                    |
+
 ## The v0.9.0 adoption wave (release cut 2026-11-04; fleet measured the same day)
 
 `nix run .#skew` immediately after the tag: **most of the fleet is a minor

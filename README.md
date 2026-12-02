@@ -4,11 +4,11 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/larsartmann/go-health.svg)](https://pkg.go.dev/github.com/larsartmann/go-health)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Kubernetes health-probe SDK for [samber/do](https://github.com/samber/do) v2 containers.
+Kubernetes-style health-probe SDK for Go. Bring a map of check functions or a [samber/do](https://github.com/samber/do) v2 injector; the library takes either, and samber/do is not required.
 
-Turns the three-probe Kubernetes pattern (liveness, readiness, startup) into a single `Probe` type with sensible defaults, critical/non-critical service classification, background caching, and shutdown awareness.
+Turns the three-probe Kubernetes pattern (liveness, readiness, startup) into a single `Probe` type with sensible defaults, critical/non-critical check classification, background caching, and shutdown awareness.
 
-> **Stability:** v0.10.0 alpha. The three-probe API surface is stable; internal details may change before v1.0. Two runtime dependencies: `samber/do` v2 (service health checks) and `go-branded-id` (the strong `InstanceID` type), plus the naming helper `samber/go-type-to-string` that do itself already requires.
+> **Stability:** v0.10.0 alpha. The three-probe API surface is stable; internal details may change before v1.0. Two runtime dependencies sit in the module graph whether or not you call them: `samber/do` v2 (the injector-based constructor) and `go-branded-id` (the strong `InstanceID` type), plus the naming helper `samber/go-type-to-string` that do itself already requires. See [Facts](#install) for which code path touches each.
 
 ---
 
@@ -16,9 +16,11 @@ Turns the three-probe Kubernetes pattern (liveness, readiness, startup) into a s
 
 - [Why three probes?](#why-three-probes)
 - [Install](#install)
+- [Is this for you?](#is-this-for-you)
 - [Compatibility](#compatibility)
 - [What go-health is NOT](#what-go-health-is-not)
 - [Quick Start](#quick-start)
+- [Which constructor should I use?](#which-constructor-should-i-use)
 - [Sample Responses](#sample-responses)
 - [Three Probes](#three-probes)
 - [Key Features](#key-features)
@@ -33,6 +35,10 @@ Turns the three-probe Kubernetes pattern (liveness, readiness, startup) into a s
 - [Audit Integration](#audit-integration)
 - [Kubernetes Wiring](#kubernetes-wiring)
 - [Troubleshooting](#troubleshooting)
+- [Sharp Edges](#sharp-edges)
+- [Replacing a hand-rolled health endpoint](#replacing-a-hand-rolled-health-endpoint)
+- [Ways to reach go-health](#ways-to-reach-go-health)
+- [Bumping go-health](#bumping-go-health)
 - [Fleet](#fleet)
 - [Contributing](#contributing)
 - [Project Docs](#project-docs)
@@ -56,7 +62,37 @@ Splitting probes breaks this coupling:
 go get github.com/larsartmann/go-health
 ```
 
-**Requirements:** Go 1.27+. Dependencies: `github.com/samber/do/v2` and `github.com/samber/go-type-to-string` (the helper do uses to infer service names; both are already in the module graph).
+**Requirements:** Go 1.27+ (the library imports `encoding/json/v2`). Import path is the module path plus the package: `github.com/larsartmann/go-health`, `/checks`, `/aggregate`, `/federation`.
+
+### Facts
+
+Checked against the source at v0.10.0 (2026-12-02). The [go-health skill](.agents/skills/go-health/SKILL.md) routes agents here instead of restating any of it.
+
+| Fact                                                                                 | Detail                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| samber/do is **not required**                                                        | `NewChecks`, `NewWithHealthCheck`, `NewWithDetailedCheck` and `NewWithRecorder` build a probe with no injector. Only `New(injector, ...)` resolves do's health checker.                                                                                 |
+| What lands in your module graph                                                      | `github.com/samber/do/v2` v2.1.0, `github.com/samber/go-type-to-string` (do's own naming helper), `github.com/larsartmann/go-branded-id` (the `InstanceID` type). There is no dependency-free sub-module: `health/checks` imports the root package.   |
+| One module, four packages                                                            | `health` (the `Probe`, handlers, options), `health/checks` (stdlib check functions), `health/aggregate` (merge probes in one process), `health/federation` (merge probes over HTTP).                                                                |
+| Default endpoints                                                                    | `DefaultRoutes()` mounts `GET /healthz`, `GET /readyz`, `GET /startupz` and `GET /version`. The version mount **panics at registration** on a probe without a `WithVersion` stamp; set `Routes.Version = ""` to leave it out.                          |
+| Grade is per check name                                                              | A failure is 503 only for names in `WithCriticalServices`. Every other failure is `warn`: HTTP 200, visible in the body. `Start()` fails with `ErrUnknownCriticalService` for a critical name that never ran.                              |
+| Timeout is per batch                                                                 | `WithTimeout` (default 5s) is one deadline shared by every check in a batch. Per-service timeouts exist only on the samber/do path (`do.WithHealthCheckTimeout`).                                                                                     |
+| Platforms                                                                            | CI tests linux/amd64 only. The root, `aggregate` and `federation` packages are platform-independent Go (no cgo, no syscalls). `health/checks` **does not compile on Windows** (`checks.Disk` calls `syscall.Statfs`); `checks.Database` takes a `*sql.DB`. |
+| Latest release                                                                       | v0.10.0 (2026-11-04). Verify with `git ls-remote --tags https://github.com/larsartmann/go-health` sorted by `sort -V`; see [Bumping go-health](docs/bumping.md).                                                                                   |
+
+## Is this for you?
+
+Answer the first row that matches, then stop.
+
+| If this is your situation                                                                                          | Verdict                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Something polls your process over HTTP to decide whether to route traffic or restart it, and the process has dependencies | **Adopt.** That is the whole use case: kubelet liveness/readiness/startup probes, a load balancer health check, a Cloud Run or systemd watchdog polling a URL. |
+| You are on go-appkit or cqrs-htmx                                                                                  | **You already have go-health** through their bridge. Do not add a second probe; see [Ways to reach go-health](docs/ways-to-reach.md) for what the bridge passes through.              |
+| A CLI, a batch job, a one-shot worker, anything without a listener                                                 | **Do not adopt.** Nothing polls it; `Ready()`/`AwaitReady` only pay off inside a larger process. Write a one-line NOT APPLICABLE in a review and stop.     |
+| One replica, no orchestrator, no load balancer                                                                     | **Do not adopt yet.** A five-line `/health` handler is enough until something restarts or routes based on it. Adopt when the second replica or the orchestrator arrives.                   |
+| You want a status page for humans                                                                                   | **Not here.** The probe is the unauthenticated, machine-polled half; [go-health-dashboard](https://github.com/larsartmann/go-health-dashboard) renders the human half.                    |
+| Not Go                                                                                                             | **Do not adopt.**                                                                                                                                        |
+
+If you arrived with a hand-rolled `/health` handler and a JSON contract callers depend on, [Replacing a hand-rolled health endpoint](docs/replacing-your-health.md) keeps the contract.
 
 ## Compatibility
 
@@ -69,11 +105,12 @@ What CI actually tests on every push — not what merely compiles:
 | samber/do | v2.1.0 (the pinned `go.mod` dependency)                |
 | Aggregate | same module version, tested in the same suite          |
 
-Other OS/arch combinations (darwin, windows, arm64) are untested: the code is
-platform-independent Go (no cgo, no syscalls), so it is _expected_ to work,
-but that is not a claim — run the test suite on your target before relying on
-it. A CI OS matrix is deliberately deferred: darwin can no longer evaluate
-the Nix flake at all (nixpkgs 26.11 dropped x86_64-darwin; see `flake.nix`),
+Other OS/arch combinations are untested. The root, `aggregate` and `federation` packages are
+platform-independent Go (no cgo, no syscalls), so they are _expected_ to work on darwin,
+windows and arm64, but that is not a claim — run the test suite on your target before relying
+on it. `health/checks` is the exception: it does not compile on Windows, because
+`checks.Disk` calls `syscall.Statfs`. A CI OS matrix is deliberately deferred: darwin can no
+longer evaluate the Nix flake at all (nixpkgs 26.11 dropped x86_64-darwin; see `flake.nix`),
 so those jobs would assert nothing.
 
 Building requires Go 1.27+: the library imports `encoding/json/v2`, which is
@@ -88,45 +125,273 @@ demands — nothing to configure; a hermetic pin lives in the Nix flake.
 
 Older Go toolchains are unsupported. Other samber/do v2.x versions are
 expected to work but are not covered by CI — if you bump it, run the test
-suite against your version before relying on it.
+suite against your version before relying on it. go-health releases can
+carry breaking changes in 0.x minors; [Bumping go-health](docs/bumping.md)
+lists them and the companion modules that move in lockstep.
+
+## What go-health is NOT
+
+go-health is a **probe**, not a diagnostics page. It deliberately does not
+expose install type, server OS, storage totals, or database engine/migration
+state (the paperless-ngx `/api/status/` field set) — those belong behind
+authentication in your own staff-only view or [go-health-dashboard](https://github.com/larsartmann/go-health-dashboard),
+never on an unauthenticated kubelet endpoint. It also does not log, render
+HTML, or own your HTTP server, and it is the wrong tool when nothing polls
+the process (see [Is this for you?](#is-this-for-you)). See [docs/system-status-vs-probe.md](docs/system-status-vs-probe.md)
+for the genre comparison and [docs/probe-threat-model.md](docs/probe-threat-model.md)
+for the unauthenticated-probe threat model and consumer hardening checklist.
 
 ## Quick Start
+
+No container, no framework: one map of named checks feeds all three probes.
 
 ```go
 package main
 
 import (
-    "context"
-    "log"
-    "net/http"
+	"context"
+	"log"
+	"net/http"
 
-    "github.com/larsartmann/go-health"
-    "github.com/samber/do/v2"
+	"github.com/larsartmann/go-health"
 )
 
 func main() {
-    injector := do.New()
+	// One entry per dependency. A name listed as critical turns its failure
+	// into 503 on /readyz; every other failure is "warn" (HTTP 200).
+	probe := health.NewChecks(map[string]health.CheckFunc{
+		"database": pingDatabase, // func(ctx context.Context) error
+	}, health.WithCriticalServices("database"))
 
-    // Register EVERY critical service by name and eagerly invoke it.
-    // Start() fails with ErrUnknownCriticalService if a name listed in
-    // WithCriticalServices never runs in the first health-check batch.
+	// Validates the configuration and launches the 1s background refresh loop.
+	// Fails with ErrUnknownCriticalService for a critical name that never ran.
+	if err := probe.Start(context.Background()); err != nil {
+		log.Fatal(err)
+	}
+	defer probe.Shutdown()
 
-    probe := health.New(injector,
-        health.WithCriticalServices("database", "redis"),
-        health.WithVersion("1.0.0"),
-    )
-
-    if err := probe.Start(context.Background()); err != nil {
-        log.Fatal(err)
-    }
-    defer probe.Shutdown()
-
-    mux := http.NewServeMux()
-    probe.RegisterRoutes(mux, health.DefaultRoutes())
-
-    log.Fatal(http.ListenAndServe(":8080", mux))
+	mux := http.NewServeMux()
+	probe.RegisterRoutes(mux, health.DefaultRoutes())
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }
 ```
+
+`DefaultRoutes()` also mounts `GET /version`, and that mount **panics on a probe without a build stamp**: add `health.WithVersion(version)` (the [Version stamping recipe](#version-stamping-recipe)) or set `Routes.Version = ""` to leave `/version` unmounted. The five mistakes that account for most first-week surprises are in [Sharp Edges](docs/sharp-edges.md).
+
+This example runs as [`ExampleNewChecks`](https://pkg.go.dev/github.com/larsartmann/go-health#example-NewChecks). Coming from a hand-rolled `/health` handler with callers that depend on its JSON? [docs/replacing-your-health.md](docs/replacing-your-health.md) is a fifteen-line migration that keeps the contract.
+
+### If you use samber/do
+
+The injector constructor grades whatever do's `HealthCheckWithContext` reports:
+
+```go
+injector := do.New()
+// ... register services ...
+
+probe := health.New(injector, health.WithCriticalServices("database", "redis"))
+
+// do reports a never-invoked lazy service as healthy. Force every critical
+// service to exist before Start so its HealthCheck really runs.
+do.MustInvokeNamed[*Database](injector, "database")
+do.MustInvokeNamed[*Cache](injector, "redis")
+
+if err := probe.Start(ctx); err != nil {
+	log.Fatal(err)
+}
+defer probe.Shutdown()
+```
+
+## Which constructor should I use?
+
+All paths share the same options, handlers, and wire format. Pick by check source:
+
+| Your checks live in...                                       | Constructor                                               | Notes                                                                                                             |
+| ------------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| plain Go functions                                           | `health.NewChecks(map[string]health.CheckFunc, opts...)`  | The default choice. Concurrent execution, per-check `duration_ns`, panic recovery, batch deadline.                |
+| a samber/do injector                                         | `health.New(injector, opts...)`                           | Resolves `do.HealthcheckerWithContext` at construction; critical services must be eagerly invoked.                |
+| one batch function (`func(ctx) map[string]error`)             | `health.NewWithHealthCheck(fn, opts...)`                  | You own execution and ordering: composed checks, another DI container, external endpoints.        |
+| the same, with per-check timing                              | `health.NewWithDetailedCheck(fn, opts...)`                | Reports `CheckDetail{Err, Duration}`; classification stays with the probe.                                        |
+| an existing observer of batches (audit log, flight recorder)  | `health.New(injector, health.WithHealthRecorder(r), ...)` | Any `RecordHealthCheckWithContext(ctx, injector) map[string]error` implementor; works over an empty injector too. |
+| a recorder, but no injector                                  | `health.NewWithRecorder(r, opts...)`                      | Same seam without a do container.                                                                                 |
+| the metadata-rich variant of the above                       | implement `DetailedHealthRecorder`                        | Adds `DurationNanos` to the wire without changing classification.                                                 |
+
+`WithHealthRecorder` has no effect on the three standalone constructors and is rejected at `Start` with `ErrRecorderNotApplicable` (the explicit function owns batch execution). Design: [docs/named-checks-design.md](docs/named-checks-design.md).
+
+## Sample Responses
+
+**Healthy (200):**
+
+```json
+{
+  "status": "pass",
+  "version": "1.0.0",
+  "uptime": "5m32s",
+  "total_latency_ms": 12,
+  "checks": {
+    "database": { "status": "pass" },
+    "redis": { "status": "pass" }
+  }
+}
+```
+
+**Degraded, non-critical failure (200):**
+
+```json
+{
+  "status": "warn",
+  "version": "1.0.0",
+  "uptime": "5m32s",
+  "total_latency_ms": 15,
+  "checks": {
+    "database": { "status": "pass", "since": "2026-09-15T12:04:02Z" },
+    "redis": { "status": "pass", "since": "2026-09-15T12:04:02Z" },
+    "metrics-exporter": {
+      "status": "warn",
+      "error": "connection refused",
+      "since": "2026-09-15T12:19:47Z"
+    }
+  }
+}
+```
+
+**Critical failure (503), with executor-reported duration:**
+
+```json
+{
+  "status": "fail",
+  "version": "1.0.0",
+  "uptime": "5m32s",
+  "total_latency_ms": 5004,
+  "checks": {
+    "database": {
+      "status": "fail",
+      "error": "context deadline exceeded",
+      "since": "2026-09-15T12:27:33Z",
+      "duration_ns": 5000000000
+    },
+    "redis": { "status": "pass", "since": "2026-09-15T12:04:02Z" }
+  }
+}
+```
+
+Every check carries `since` — when the probe first observed the current
+status ("failing since 12:27") — and, when the check executor reports it,
+`duration_ns`. Both are omitted (`omitzero`) when unknown; see
+[docs/check-metadata-design.md](docs/check-metadata-design.md). To make
+`duration_ns` appear, follow
+[docs/detailed-checks-cookbook.md](docs/detailed-checks-cookbook.md) —
+`NewChecks` reports it automatically, and self-timed or recorder-based
+setups have one-function upgrade paths.
+
+## Three Probes
+
+| Endpoint    | Purpose                       | Returns 503 when...                         |
+| ----------- | ----------------------------- | ------------------------------------------- |
+| `/healthz`  | Liveness, process alive?      | Never (always 200 unless process is dead)   |
+| `/readyz`   | Readiness, can serve traffic? | Any critical service fails or shutting down |
+| `/startupz` | Startup, done booting?        | Not all critical services have passed yet   |
+
+### Which probe should I hit?
+
+Match the consumer to the probe. Each answers a different question, so pointing the wrong one at the wrong consumer is the most common misconfiguration in this library (a load balancer on `/healthz` never drains a broken instance; liveness on `/readyz` restarts pods over dependency blips).
+
+| Consumer                            | Point it at            | Behavior                                                                                                                                                          |
+| ----------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kubelet `livenessProbe`             | `/healthz`             | Always 200 while the process runs; zero dependency checks                                                                                                         |
+| kubelet `readinessProbe`            | `/readyz`              | 503 on critical failure; 200 (`warn`) for non-critical failures                                                                                                   |
+| kubelet `startupProbe`              | `/startupz`            | 503 until every critical service passed once, then latches to 200 forever                                                                                         |
+| external load balancer / single URL | `Probe.Healthz()`      | 503 while booting, failing, or draining; 200 otherwise                                                                                                            |
+| dashboard or a human debugging      | `/readyz`              | Full per-check body, including `since` and `duration_ns`                                                                                                          |
+| scripts / deploy tooling            | `/version`             | Build stamp as `{"version":"..."}` — mounted by `DefaultRoutes()` (stamp via `WithVersion`, registration panics otherwise) or wired manually; GET-only, never 503 |
+| in-process code, middleware, tests  | `Status()` / `Ready()` | Cached roll-up read; never triggers a dependency check                                                                                                            |
+
+## What go-health is NOT
+
+go-health is a **probe**, not a diagnostics page. It deliberately does not
+expose install type, server OS, storage totals, or database engine/migration
+state (the paperless-ngx `/api/status/` field set) — those belong behind
+authentication in your own staff-only view or [go-health-dashboard](https://github.com/larsartmann/go-health-dashboard),
+never on an unauthenticated kubelet endpoint. It also does not log, render
+HTML, or own your HTTP server, and it is the wrong tool when nothing polls
+the process (see [Is this for you?](#is-this-for-you)). See [docs/system-status-vs-probe.md](docs/system-status-vs-probe.md)
+for the genre comparison and [docs/probe-threat-model.md](docs/probe-threat-model.md)
+for the unauthenticated-probe threat model and consumer hardening checklist.
+
+## Quick Start
+
+No container, no framework: one map of named checks feeds all three probes.
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"github.com/larsartmann/go-health"
+)
+
+func main() {
+	// One entry per dependency. A name listed as critical turns its failure
+	// into 503 on /readyz; every other failure is "warn" (HTTP 200).
+	probe := health.NewChecks(map[string]health.CheckFunc{
+		"database": pingDatabase, // func(ctx context.Context) error
+	}, health.WithCriticalServices("database"))
+
+	// Validates the configuration and launches the 1s background refresh loop.
+	// Fails with ErrUnknownCriticalService for a critical name that never ran.
+	if err := probe.Start(context.Background()); err != nil {
+		log.Fatal(err)
+	}
+	defer probe.Shutdown()
+
+	mux := http.NewServeMux()
+	probe.RegisterRoutes(mux, health.DefaultRoutes())
+	log.Fatal(http.ListenAndServe(":8080", mux))
+}
+```
+
+`DefaultRoutes()` also mounts `GET /version`, and that mount **panics on a probe without a build stamp**: add `health.WithVersion(version)` (the [Version stamping recipe](#version-stamping-recipe)) or set `Routes.Version = ""` to leave `/version` unmounted. The five mistakes that account for most first-week surprises are in [Sharp Edges](docs/sharp-edges.md).
+
+This example runs as [`ExampleNewChecks`](https://pkg.go.dev/github.com/larsartmann/go-health#example-NewChecks). Coming from a hand-rolled `/health` handler with callers that depend on its JSON? [docs/replacing-your-health.md](docs/replacing-your-health.md) is a fifteen-line migration that keeps the contract.
+
+### If you use samber/do
+
+The injector constructor grades whatever do's `HealthCheckWithContext` reports:
+
+```go
+injector := do.New()
+// ... register services ...
+
+probe := health.New(injector, health.WithCriticalServices("database", "redis"))
+
+// do reports a never-invoked lazy service as healthy. Force every critical
+// service to exist before Start so its HealthCheck really runs.
+do.MustInvokeNamed[*Database](injector, "database")
+do.MustInvokeNamed[*Cache](injector, "redis")
+
+if err := probe.Start(ctx); err != nil {
+	log.Fatal(err)
+}
+defer probe.Shutdown()
+```
+
+## Which constructor should I use?
+
+All paths share the same options, handlers, and wire format. Pick by check source:
+
+| Your checks live in...                                       | Constructor                                               | Notes                                                                                                             |
+| ------------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| plain Go functions                                           | `health.NewChecks(map[string]health.CheckFunc, opts...)`  | The default choice. Concurrent execution, per-check `duration_ns`, panic recovery, batch deadline.                |
+| a samber/do injector                                         | `health.New(injector, opts...)`                           | Resolves `do.HealthcheckerWithContext` at construction; critical services must be eagerly invoked.                |
+| one batch function (`func(ctx) map[string]error`)             | `health.NewWithHealthCheck(fn, opts...)`                  | You own execution and ordering: composed checks, another DI container, external endpoints.        |
+| the same, with per-check timing                              | `health.NewWithDetailedCheck(fn, opts...)`                | Reports `CheckDetail{Err, Duration}`; classification stays with the probe.                                        |
+| an existing observer of batches (audit log, flight recorder)  | `health.New(injector, health.WithHealthRecorder(r), ...)` | Any `RecordHealthCheckWithContext(ctx, injector) map[string]error` implementor; works over an empty injector too. |
+| a recorder, but no injector                                  | `health.NewWithRecorder(r, opts...)`                      | Same seam without a do container.                                                                                 |
+| the metadata-rich variant of the above                       | implement `DetailedHealthRecorder`                        | Adds `DurationNanos` to the wire without changing classification.                                                 |
+
+`WithHealthRecorder` has no effect on the three standalone constructors and is rejected at `Start` with `ErrRecorderNotApplicable` (the explicit function owns batch execution). Design: [docs/named-checks-design.md](docs/named-checks-design.md).
 
 ## Sample Responses
 

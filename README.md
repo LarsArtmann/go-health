@@ -309,7 +309,7 @@ This library does not override that setting; it only controls the outer batch de
 Controls background cache refresh cadence (default: 1s):
 
 - **Greater than zero** — launches a goroutine that re-evaluates health checks on this interval. Readiness handlers serve the cached result for O(1) response time.
-- **Zero** — readiness handlers evaluate live on every request. Use for low-traffic or development scenarios.
+- **Zero** — no background goroutine. Readiness evaluates live per request until a snapshot is published. `Start` publishes the boot-time batch even at zero, so a started live-mode probe keeps serving that snapshot until a throttled live evaluation (`WithLiveThrottle`) replaces it: pair the two for freshness without a loop. Use for low-traffic or development scenarios.
 
 ```go
 health.WithRefreshInterval(0) // live mode

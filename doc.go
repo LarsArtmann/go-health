@@ -126,8 +126,11 @@
 // # Live Evaluation and Throttling
 //
 // [WithRefreshInterval] with zero disables the background cache: readiness
-// evaluates live on every request. Pair it with [WithLiveThrottle] to coalesce
-// request floods into one batch per window.
+// evaluates live per request until a snapshot is published. Start publishes
+// the boot-time batch even at interval zero, so a started live-mode probe
+// serves that snapshot until a throttled live evaluation replaces it: pair
+// the mode with [WithLiveThrottle] to get freshness without a background
+// loop, and to coalesce request floods into one batch per window.
 //
 // # Method-Set Guard
 //

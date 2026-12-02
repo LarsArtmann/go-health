@@ -68,10 +68,12 @@ func WithEvaluationHook(fn func(Response)) Option {
 
 // WithLiveThrottle caps how often live (cache-miss) evaluations may run:
 // within the window after an evaluation, readiness and combined handlers
-// serve that stored result instead of re-running the batch. Without it,
-// live mode runs one full batch per request — a DoS amplifier when the
-// health endpoint is exposed. It has no effect when a background cache is
-// active ([WithRefreshInterval] > 0 with [Probe.Start] called).
+// serve that stored result instead of re-running the batch. Without it, live
+// mode runs one full batch per request while no snapshot is published — a DoS
+// amplifier when the health endpoint is exposed. It is also the only path that
+// replaces the boot-time snapshot of a started live-mode probe. It has no
+// effect when a background cache is active ([WithRefreshInterval] > 0 with
+// [Probe.Start] called).
 func WithLiveThrottle(d time.Duration) Option {
 	return func(c *config) { c.liveThrottle = d }
 }
@@ -131,7 +133,12 @@ func WithHealthRecorder(r HealthRecorder) Option {
 // WithRefreshInterval sets the background cache refresh cadence. When greater
 // than zero, [Probe.Start] launches a goroutine that re-evaluates health checks
 // on this interval and readiness handlers serve the cached result. When zero,
-// readiness handlers evaluate live on every request (no background goroutine).
+// no background goroutine runs: readiness evaluates live per request until a
+// snapshot is published, and serves the published snapshot afterwards.
+// [Probe.Start] publishes one (the boot-time batch) even at interval zero, so a
+// started live-mode probe keeps answering from it until a throttled live
+// evaluation ([WithLiveThrottle]) replaces it. Pair the two options for
+// per-window freshness without a background loop.
 //
 // Use caching (the default) when kubelet or load-balancer polling could
 // overwhelm downstream dependencies. Use live evaluation for low-traffic or

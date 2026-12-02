@@ -188,21 +188,33 @@ func (p *Probe) evaluateBounded(ctx context.Context) Response {
 	return p.Evaluate(evalCtx)
 }
 
-// readinessResponse returns the cached response when available, or evaluates
-// live with a timeout-bounded context. With [WithLiveThrottle] set, live
-// evaluations coalesce: within the throttle window the stored result of the
-// previous evaluation is served, so request floods cannot amplify into batch
-// floods against the dependencies.
+// readinessResponse answers from the background cache in cache mode, or
+// evaluates live when there is no refresh loop ([WithRefreshInterval] zero):
+// Start's boot-time batch must not become the answer to every later request.
+// With [WithLiveThrottle] set, live evaluations coalesce: within the throttle
+// window the stored result of the previous evaluation is served, so request
+// floods cannot amplify into batch floods against the dependencies.
 func (p *Probe) readinessResponse(ctx context.Context) Response {
 	if p.liveThrottle > 0 {
 		return p.throttledLiveResponse(ctx)
 	}
 
-	if cached := p.latest.Load(); cached != nil {
-		return *cached
+	if p.refreshInterval > 0 {
+		if cached := p.latest.Load(); cached != nil {
+			return *cached
+		}
 	}
 
-	return p.evaluateBounded(ctx)
+	return p.evaluateAndPublish(ctx)
+}
+
+// evaluateAndPublish runs one bounded live batch and publishes it, so
+// programmatic readers observe the evaluation that was just served.
+func (p *Probe) evaluateAndPublish(ctx context.Context) Response {
+	resp := p.evaluateBounded(ctx)
+	p.latest.Store(&resp)
+
+	return resp
 }
 
 // throttledLiveResponse serializes live evaluations and reuses the stored

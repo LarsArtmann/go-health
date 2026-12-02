@@ -117,7 +117,7 @@ decision, a push to another repo, or a post.
 | 24   | M25  | rest    | Announcement draft for the docs-and-skill release                               | Low    | 30m    | Low   | Owner | M15        |
 | 25   | M22  | rest    | pkg.go.dev render check after the next tag; website skill listing               | Low    | 45m    | Low   | Owner | next tag  |
 
-Total self-executable effort: about 15 hours. Owner-held: about 7 hours, of which three are
+Total self-executable effort: about 16 hours. Owner-held: about 6 hours, of which 1.5 are
 decisions.
 
 ---
@@ -263,7 +263,7 @@ Sorted by tier, then rank. "Out" names the artifact that proves the task done.
 | 22.2   | Website: add the skill to the project page if a site exists                     | 10  | Low     | S      | Low   | listed                                                       |
 | 22.3   | Record both in the status report                                                | 5   | Low     | XS     | Low   | status report                                                |
 
-Count: 27 + 25 + 44 + 43 = 139 tasks, each 12 minutes or fewer.
+Count: 23 + 28 + 37 + 29 = 117 tasks, each 12 minutes or fewer.
 
 ---
 

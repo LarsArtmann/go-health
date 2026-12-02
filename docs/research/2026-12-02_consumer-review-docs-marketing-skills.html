@@ -1360,9 +1360,10 @@
           <div class="issue issue-nice" id="m6">
             <span class="severity severity-nice">Nice to have</span>
             <h3>M6. Feature breadth is marketed; the used core is not</h3>
+            <div class="where">Amendment 2026-12-02: aggregate and federation have one production adopter, the dashboard's hub; "zero" below means zero in this review corpus.</div>
             <div class="where">README.md "Key Features" :245-266 &middot; "Fleet" :677</div>
             <p>
-              Zero of 39 reviews use <code>aggregate</code> or <code>federation</code>;
+              Zero of 39 reviews use <code>aggregate</code> or <code>federation</code> (amendment 2026-12-02: the adoption matrix records go-health-dashboard as a production-wired adopter of both, through <code>cmd/health-hub</code>; the corpus simply does not include that repo, so the honest README note is "one consumer", not "none");
               <code>WithInstanceID</code> has one adopter (dnsblockd, POD_NAME); the recorder
               path has two. The Key Features list gives all of them equal billing with the three
               ideas every adopter actually uses: liveness never checks dependencies, readiness

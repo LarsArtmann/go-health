@@ -6,7 +6,7 @@
 
 A hand-rolled handler usually looks like this: one path, one JSON shape,
 200 or 503. You can keep all three and get the probe semantics underneath.
-The example below runs as `ExampleNewChecks_KeepHandRolledContract`
+The example below runs as `ExampleNewChecks_keepHandRolledContract`
 (`go test ./...`).
 
 ## Before
@@ -101,7 +101,7 @@ Call it before `srv.Shutdown(ctx)`; call `probe.Shutdown()` last. See
 
 ## Verified example
 
-The code above is pinned by `ExampleNewChecks_KeepHandRolledContract` in
+The code above is pinned by `ExampleNewChecks_keepHandRolledContract` in
 [`example_migration_test.go`](../example_migration_test.go): it mounts a
 custom `Routes` value on `/health`, fails the cache, and asserts 200 with
 `warn`; then fails the database and asserts 503.

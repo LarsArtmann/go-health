@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>go-health: docs, marketing and AI skill findings from 39 consumer reviews</title>
+    <style>
+      /* =========================================================================
+         BAUHAUS LIGHT — Editorial template
+         Design language: form follows function. Primary colors on warm paper.
+         Zero external dependencies: system fonts, no CDN, no build step.
+         Token architecture: see references/bauhaus-tokens.md
+         ========================================================================= */
+
+      :root {
+        /* --- Primitive palette (Bauhaus Light) --- */
+        --color-paper: #f4f4f0;
+        --color-paper-2: #ffffff;
+        --color-paper-3: #e8e8e2;
+        --color-ink: #111111;
+        --color-red: #e63946;
+        --color-blue: #1d3557;
+        --color-yellow: #f4d35e;
+        --color-hairline: rgba(17, 17, 17, 0.14);
+        --color-hairline-strong: rgba(17, 17, 17, 0.3);
+
+        /* --- Semantic layer (shared vocabulary with dark template) --- */
+        --surface: var(--color-paper);
+        --surface-raised: var(--color-paper-2);
+        --surface-sunken: var(--color-paper-3);
+        --text: var(--color-ink);
+        --text-muted: rgba(17, 17, 17, 0.72);
+        --text-faint: rgba(17, 17, 17, 0.5);
+        --border: var(--color-hairline);
+        --border-strong: var(--color-hairline-strong);
+        --accent: var(--color-red);
+        --problem: var(--color-red);
+        --solution: var(--color-blue);
+        --warning: var(--color-yellow);
+
+        /* --- Backward-compatible aliases (do not break consumer skills) --- */
+        --bg: var(--surface);
+        --bg-elevated: var(--surface-raised);
+        --bg-sunken: var(--surface-sunken);
+        --bg-card: var(--surface-raised);
+        --bg-code: var(--surface-sunken);
+        --ink: var(--text);
+        --ink-secondary: var(--text-muted);
+        --ink-muted: var(--text-faint);
+        --rose: var(--problem);
+        --rose-glow: color-mix(in srgb, var(--problem) 15%, transparent);
+        --emerald: var(--solution);
+        --emerald-glow: color-mix(in srgb, var(--solution) 15%, transparent);
+        --amber: var(--warning);
+        --amber-glow: color-mix(in srgb, var(--warning) 15%, transparent);
+        --amber-light: color-mix(in srgb, var(--warning) 22%, transparent);
+        --coral: var(--problem);
+        --coral-light: color-mix(in srgb, var(--problem) 12%, transparent);
+        --teal: var(--solution);
+        --teal-light: color-mix(in srgb, var(--solution) 12%, transparent);
+
+        /* --- Shape --- */
+        --radius: 0px;
+        --radius-sm: 0px;
+
+        /* --- Type stacks (system only — zero external fonts) --- */
+        --font-heading:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-body:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-mono:
+          ui-monospace, "Cascadia Code", "Source Code Pro", "JetBrains Mono",
+          Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+      section[id],
+      [id] {
+        scroll-margin-top: 60px;
+      }
+
+      body {
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* --- Accessibility: keyboard focus --- */
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      a:focus-visible {
+        outline-offset: -1px;
+      }
+
+      /* --- Full-bleed top bar --- */
+      .top-bar {
+        background: var(--text);
+        color: var(--surface);
+        padding: 0.6rem 2rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* --- Layout: optional sticky sidebar TOC --- */
+      .layout {
+        display: flex;
+        gap: 2.5rem;
+        padding: 2rem;
+      }
+      .sidebar {
+        width: 220px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 1rem;
+        align-self: flex-start;
+        height: calc(100vh - 2rem);
+        overflow-y: auto;
+        display: none;
+      }
+      .sidebar nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .sidebar .label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid var(--text);
+      }
+      .sidebar a {
+        font-size: 0.86rem;
+        color: var(--text);
+        text-decoration: none;
+        padding: 0.5rem 0.75rem;
+        border-left: 4px solid transparent;
+        font-weight: 600;
+        transition: all 0.15s ease;
+        line-height: 1.4;
+      }
+      .sidebar a:hover,
+      .sidebar a.active {
+        border-left-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+        color: var(--accent);
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* --- Headings --- */
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: var(--font-heading);
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+      h1 {
+        font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+        line-height: 1.05;
+        margin: 0 0 0.6rem;
+      }
+      h2 {
+        font-size: 1.5rem;
+        margin: 2.5rem 0 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 3px solid var(--text);
+        display: flex;
+        align-items: baseline;
+        gap: 0.7rem;
+      }
+      h2 .num {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      h3 {
+        font-size: 1.15rem;
+        margin: 0 0 0.4rem;
+        font-weight: 700;
+      }
+      h4 {
+        font-size: 1rem;
+        margin: 0 0 0.3rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0 0 1rem;
+      }
+
+      /* --- Hero --- */
+      .hero {
+        padding: 1.5rem 0 2rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 3px solid var(--text);
+      }
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        margin-bottom: 0.9rem;
+      }
+      .subtitle {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        max-width: 70ch;
+        margin: 0 0 1rem;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .tag {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 0.25rem 0.6rem;
+        background: var(--surface-sunken);
+        color: var(--text);
+        border: 1px solid var(--border-strong);
+      }
+      .tag.amber {
+        background: var(--warning);
+        border-color: var(--warning);
+        color: var(--text);
+      }
+      .tag.teal {
+        background: var(--solution);
+        border-color: var(--solution);
+        color: var(--surface);
+      }
+
+      /* Bauhaus signature: geometric shape cluster (optional) */
+      .hero-shapes {
+        position: relative;
+        height: 90px;
+        margin-bottom: 1.2rem;
+      }
+      .hero-shapes .circle {
+        position: absolute;
+        top: 0;
+        right: 180px;
+        width: 64px;
+        height: 64px;
+        background: var(--problem);
+        border-radius: 50%;
+      }
+      .hero-shapes .square {
+        position: absolute;
+        top: 26px;
+        right: 90px;
+        width: 56px;
+        height: 56px;
+        background: var(--solution);
+      }
+      .hero-shapes .tri {
+        position: absolute;
+        top: 8px;
+        right: 0;
+        width: 0;
+        height: 0;
+        border-left: 32px solid transparent;
+        border-right: 32px solid transparent;
+        border-bottom: 56px solid var(--warning);
+      }
+      .hero-shapes .bar {
+        position: absolute;
+        bottom: 0;
+        right: 230px;
+        width: 100px;
+        height: 14px;
+        background: var(--text);
+      }
+
+      /* --- Scorecard / stat cards --- */
+      .scorecard,
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0;
+        margin: 1.5rem 0 2rem;
+        border: 3px solid var(--text);
+      }
+      .score-card,
+      .stat-card {
+        padding: 1.3rem 1rem;
+        text-align: center;
+        border-right: 3px solid var(--text);
+        background: var(--surface-raised);
+      }
+      .score-card:last-child,
+      .stat-card:last-child {
+        border-right: none;
+      }
+
+      .score,
+      .stat-value {
+        font-family: var(--font-heading);
+        font-size: 2.6rem;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      .score-card .label,
+      .stat-label {
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        margin-top: 0.5rem;
+      }
+      /* Semantic state classes — no nth-child decoration, no !important */
+      .score-good,
+      .stat-good {
+        background: var(--solution);
+        color: var(--surface);
+      }
+      .score-warn,
+      .stat-warn {
+        background: var(--warning);
+        color: var(--text);
+      }
+      .score-bad,
+      .stat-bad {
+        background: var(--problem);
+        color: var(--surface);
+      }
+
+      /* --- General cards --- */
+      .card {
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        padding: 1.2rem 1.4rem;
+        margin-bottom: 1rem;
+        border-left: 8px solid var(--border-strong);
+      }
+      .card-problem {
+        border-left-color: var(--problem);
+      }
+      .card-solution {
+        border-left-color: var(--solution);
+      }
+      .card-warning {
+        border-left-color: var(--warning);
+      }
+
+      /* --- Issue cards --- */
+      .issue {
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        padding: 1.2rem 1.4rem;
+        margin-bottom: 1rem;
+        border-left: 8px solid var(--border-strong);
+      }
+      .issue-critical {
+        border-left-color: var(--problem);
+      }
+      .issue-important {
+        border-left-color: var(--warning);
+      }
+      .issue-nice {
+        border-left-color: var(--solution);
+      }
+      .issue h3 {
+        margin-bottom: 0.3rem;
+      }
+      .issue .where {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-faint);
+        margin: 0.2rem 0 0.6rem;
+      }
+      .issue p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* --- Severity badges --- */
+      .severity {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.22rem 0.6rem;
+        margin-bottom: 0.6rem;
+        color: var(--surface);
+      }
+      .severity-critical {
+        background: var(--problem);
+      }
+      .severity-important {
+        background: var(--warning);
+        color: var(--text);
+      }
+      .severity-nice {
+        background: var(--solution);
+      }
+
+      /* --- Inline badges --- */
+      .badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.55rem;
+        border: 1px solid var(--text);
+        color: var(--text);
+      }
+      .badge-critical {
+        background: var(--problem);
+        color: var(--surface);
+      }
+      .badge-high {
+        background: var(--warning);
+      }
+      .badge-medium {
+        background: var(--surface-sunken);
+      }
+      .badge-low {
+        background: var(--surface-raised);
+        color: var(--text-muted);
+      }
+      .badge-fixed {
+        background: var(--solution);
+        color: var(--surface);
+      }
+
+      /* --- Callouts --- */
+      .callout {
+        margin: 0.8rem 0 0;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--border-strong);
+        border-left: 4px solid var(--border-strong);
+        background: var(--surface-sunken);
+        font-size: 0.92rem;
+      }
+      .callout strong {
+        display: inline-block;
+        margin-right: 0.4rem;
+      }
+      .callout-teal,
+      .callout-solution {
+        border-left-color: var(--solution);
+        background: color-mix(
+          in srgb,
+          var(--solution) 10%,
+          var(--surface-raised)
+        );
+      }
+      .callout-amber,
+      .callout-warning {
+        border-left-color: var(--warning);
+        background: color-mix(
+          in srgb,
+          var(--warning) 18%,
+          var(--surface-raised)
+        );
+      }
+
+      /* --- Strengths --- */
+      .strengths {
+        display: grid;
+        gap: 0.5rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .strength {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.9rem;
+        padding: 0.75rem 0;
+        border-bottom: 2px solid var(--border);
+      }
+      .strength .check {
+        font-family: var(--font-mono);
+        font-weight: 900;
+        color: var(--solution);
+        font-size: 1.3rem;
+        line-height: 1.3;
+      }
+      .strength .text strong {
+        display: block;
+        margin-bottom: 0.15rem;
+      }
+      .strength .text span {
+        color: var(--text-muted);
+        font-size: 0.92rem;
+      }
+
+      /* --- Tables --- */
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0 1.5rem;
+        font-size: 0.92rem;
+        border: 2px solid var(--text);
+      }
+      th {
+        text-align: left;
+        padding: 0.6rem 0.9rem;
+        background: var(--text);
+        color: var(--surface);
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-right: 1px solid var(--border-strong);
+      }
+      th:last-child {
+        border-right: none;
+      }
+      td {
+        padding: 0.6rem 0.9rem;
+        border-top: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+      td:last-child {
+        border-right: none;
+      }
+      tr:nth-child(even) td {
+        background: var(--surface-sunken);
+      }
+      table.compare td.yes {
+        color: var(--solution);
+        font-weight: 700;
+      }
+      table.compare td.no {
+        color: var(--problem);
+        font-weight: 700;
+      }
+
+      /* --- Code blocks + syntax highlighting --- */
+      pre {
+        background: var(--text);
+        color: var(--surface);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.65;
+        overflow-x: auto;
+        border: 2px solid var(--text);
+      }
+      code {
+        font-family: var(--font-mono);
+      }
+      p code,
+      li code,
+      td code {
+        font-size: 0.88em;
+        background: var(--surface-sunken);
+        padding: 0.1rem 0.35rem;
+      }
+      .tok-keyword {
+        color: var(--warning);
+      }
+      .tok-type {
+        color: var(--warning);
+      }
+      .tok-string {
+        color: #95e1d3;
+      }
+      .tok-comment {
+        color: rgba(244, 244, 240, 0.45);
+        font-style: italic;
+      }
+      .tok-func {
+        color: #6eb5ff;
+      }
+      .tok-number {
+        color: var(--warning);
+      }
+      .tok-generic {
+        color: var(--problem);
+      }
+      .tok-builtin {
+        color: #6eb5ff;
+      }
+      .tok-punct {
+        color: rgba(244, 244, 240, 0.7);
+      }
+      .tok-attr {
+        color: var(--warning);
+      }
+
+      /* --- Dependency tree / ASCII diagrams --- */
+      .dep-tree {
+        background: var(--surface-sunken);
+        border: 2px solid var(--text);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.7;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      .dep-tree .root {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .dep-tree .ok {
+        color: var(--solution);
+      }
+      .dep-tree .unwanted {
+        color: var(--problem);
+      }
+
+      /* --- Inline node-and-arrow diagrams --- */
+      .diagram {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem;
+        margin: 1rem 0;
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+      }
+      .node {
+        display: inline-block;
+        padding: 0.4rem 0.75rem;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: var(--surface-sunken);
+        border: 1px solid var(--text);
+      }
+      .node-core {
+        background: var(--accent);
+        color: var(--surface);
+      }
+      .node-problem {
+        background: var(--problem);
+        color: var(--surface);
+      }
+      .node-good {
+        background: var(--solution);
+        color: var(--surface);
+      }
+      .arrow {
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Grids --- */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+
+      /* --- Inline TOC --- */
+      .toc {
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        border-left: 6px solid var(--accent);
+        padding: 1rem 1.3rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .toc h3 {
+        margin-bottom: 0.5rem;
+      }
+      .toc ul {
+        list-style: none;
+        padding: 0;
+      }
+      .toc li {
+        margin: 0.25rem 0;
+      }
+      .toc a {
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+      .toc a:hover {
+        color: var(--accent);
+      }
+
+      /* --- Migration / numbered steps --- */
+      .migration-step {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+        padding: 1.1rem;
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        border-left: 6px solid var(--accent);
+      }
+      .migration-num {
+        font-family: var(--font-mono);
+        font-weight: 900;
+        font-size: 1.8rem;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .migration-content h4 {
+        margin-bottom: 0.2rem;
+      }
+      .migration-content p {
+        margin-bottom: 0;
+        color: var(--text-muted);
+        font-size: 0.94rem;
+      }
+
+      /* --- Before/After comparison --- */
+      .compare-header {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin: 1rem 0 0.5rem;
+      }
+      .compare-before,
+      .compare-after {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.4rem 0.7rem;
+        color: var(--surface);
+      }
+      .compare-before {
+        background: var(--problem);
+      }
+      .compare-after {
+        background: var(--solution);
+      }
+      .compare-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .compare-row pre {
+        margin: 0;
+      }
+
+      /* --- Footer --- */
+      .footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 3px solid var(--text);
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Responsive --- */
+      @media (min-width: 1024px) {
+        .sidebar {
+          display: block;
+        }
+      }
+      @media (max-width: 768px) {
+        .layout {
+          flex-direction: column;
+          padding: 1rem;
+        }
+        .top-bar {
+          padding: 0.6rem 1rem;
+          flex-wrap: wrap;
+          gap: 0.3rem;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .compare-header,
+        .compare-row {
+          grid-template-columns: 1fr;
+        }
+        .scorecard,
+        .stat-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .score-card:nth-child(2),
+        .stat-card:nth-child(2) {
+          border-right: none;
+        }
+        .score-card:nth-child(1),
+        .stat-card:nth-child(1),
+        .score-card:nth-child(2),
+        .stat-card:nth-child(2) {
+          border-bottom: 3px solid var(--text);
+        }
+        .migration-step {
+          grid-template-columns: 1fr;
+        }
+        .hero-shapes {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Full-bleed top bar (optional — remove for quieter reports) -->
+    <div class="top-bar">
+      <span>CONSUMER REVIEW SYNTHESIS</span>
+      <span>2026-12-02</span>
+      <span>go-health &middot; docs, marketing, AI skills</span>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" data-nav>
+        <nav>
+          <div class="label">Contents</div>
+          <a href="#summary">Summary</a>
+          <a href="#strengths">What already works</a>
+          <a href="#docs">Docs findings</a>
+          <a href="#marketing">Marketing findings</a>
+          <a href="#skills">AI skill findings</a>
+          <a href="#skill-design">Proposed skill</a>
+          <a href="#plan">Plan of record</a>
+          <a href="#appendix">Appendix</a>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <header class="hero">
+          <div class="eyebrow">CONSUMER REVIEW SYNTHESIS &middot; 2026-12-02</div>
+          <h1>What 39 fleet reviews say about go-health's docs, marketing and missing AI skill</h1>
+          <p class="subtitle">
+            Every sibling project keeps a utilization review of this library at
+            <code>docs/review/libs/go-health.md</code>. All 43 files (39 unique, 4 byte-identical
+            copies) were read end to end and mined for one question: what has to change so the
+            next agent or engineer gets go-health right the first time.
+          </p>
+          <div class="meta">
+            <span class="tag amber">Scope: docs, positioning, agent enablement</span>
+            <span class="tag">Library: v0.10.0 (16 commits past tag)</span>
+            <span class="tag teal">Evidence: 39 reviews, 2026-11-04 to 2026-11-29</span>
+          </div>
+        </header>
+
+        <section id="scorecard" class="scorecard">
+          <div class="score-card score-good">
+            <div class="score">9</div>
+            <div class="label">Reviews where the library is in use</div>
+          </div>
+          <div class="score-card score-warn">
+            <div class="score">13</div>
+            <div class="label">Genuine-fit projects still hand-rolling health</div>
+          </div>
+          <div class="score-card score-bad">
+            <div class="score">16</div>
+            <div class="label">Reviews that learned the /version panic from the CHANGELOG</div>
+          </div>
+          <div class="score-card score-bad">
+            <div class="score">0</div>
+            <div class="label">Skills for go-health (httputil, samber-do, cqrs-htmx, cmdguard each have one)</div>
+          </div>
+        </section>
+
+        <section id="summary">
+          <h2><span class="num">00</span>Summary</h2>
+          <p>
+            The library works for the people who reach it. Every one of the nine adopters scores it
+            between 36 and 100, and the two 95-scorers call it the load-bearing health spine. The
+            problem is everything before the first import: the README's own first sentence still
+            says <em>"for samber/do v2 containers"</em>, the most common footgun is documented
+            only where a reviewer happened to look, and no skill exists to stop agents from
+            re-deriving (or inventing) the API from source on every review.
+          </p>
+          <div class="callout callout-amber">
+            <strong>The bottom line</strong>
+            The reviews do not describe a quality problem. They describe a discovery problem: 21 of
+            39 reviews cite library source by file and line because the facts were not findable as
+            docs, one review describes a library that does not exist, and at least 14 repeat the
+            false premise that go-health requires a samber/do container, two minors after the
+            injector-free constructors shipped.
+          </div>
+
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Do this</th>
+                <th>Fixes</th>
+                <th>Effort</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>Ship a <code>go-health</code> skill (router style, like httputil's)</td>
+                <td>Every failure class in section 03</td>
+                <td class="no">Medium</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Lead the README with <code>NewChecks</code>, not the injector; retire the do-bound tagline</td>
+                <td>D1, M1</td>
+                <td>Low</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Add a "Is this for you?" stop table (CLI, batch, single replica, already on appkit or cqrs-htmx)</td>
+                <td>D2, M2</td>
+                <td>Low</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>Pull the footguns out of fine print into one "Sharp edges" page with a recipe each</td>
+                <td>D3</td>
+                <td>Low</td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td>State one fleet number, with its counting rule, everywhere</td>
+                <td>D6</td>
+                <td class="yes">Trivial</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="strengths">
+          <h2><span class="num">&#9670;</span>What already works</h2>
+          <p>Keep these; the reviews lean on them repeatedly.</p>
+          <div class="strengths">
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>The injector-free constructors changed verdicts</strong>
+                <span
+                  >journal's 2026-11-08 baseline rejected the library on "requires a samber/do
+                  container"; its 2026-11-22 refresh calls that premise false and credits
+                  <code>NewChecks</code>, <code>NewWithDetailedCheck</code> and
+                  <code>NewWithRecorder</code>. Five of nine adopters enter through them.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>"Why three probes?" is quoted back as doctrine</strong>
+                <span
+                  >testing's review uses the README's restart-cascade paragraph to condemn its own
+                  readiness handler; business-networking calls the liveness rule the standard.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>Fail-at-boot design produced real incidents, surfaced</strong>
+                <span
+                  >dnsblockd: two CLOSE_WAIT wedges from August and September are "now
+                  structurally surfaced as red instead of hangs". standard-bug-tracking-schema:
+                  "the stub answers 'ready' with the DB down". These are the marketing stories,
+                  and they already exist.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>The supplier loop works when a consumer names a need</strong>
+                <span
+                  >CV root-caused a boot-window staleness bug; v0.8.0 shipped
+                  <code>EvaluateAndCache</code> with CV named in the changelog; CV adopted it on
+                  2026-11-08. go-taskqueue is named in the severity-override design doc.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>"The fleet standard" lands when stated</strong>
+                <span
+                  >project-discovery-daemon and standard-bug-tracking-schema cite the README fleet
+                  count as the reason the library is the default and their repo the exception.</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="docs">
+          <h2><span class="num">01</span>Docs findings</h2>
+          <p>
+            Ordered by how many reviews paid for the gap. Counts come from a grep over the 39
+            files plus the per-review extraction; each finding names the projects that hit it.
+          </p>
+
+          <div class="issue issue-critical" id="d1">
+            <span class="severity severity-critical">Blocking &middot; 14+ reviews</span>
+            <h3>D1. The library still introduces itself as samber/do-bound</h3>
+            <div class="where">README.md:1, :61, Quick Start :93-120 &middot; AGENTS.md line 3</div>
+            <p>
+              The first line reads "Kubernetes health-probe SDK for samber/do v2 containers", the
+              Quick Start opens with <code>do.New()</code>, and the injector-free path appears
+              only in a table further down. Result: journal, pbx-lens, profileagent,
+              offline-banner and printer-monitor all state or repeat "requires a samber/do
+              injector" after v0.8.0 shipped <code>NewChecks</code>; summit-planner calls it "the
+              decisive incompatibility"; GoReleaser-Wizard says adoption "would require samber/do
+              DI first". The constructor table exists (README:219) and is good; it is in the
+              wrong place.
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix: re-lead, do not rewrite</strong>
+              New first sentence: "Kubernetes three-probe health SDK for Go services. Bring a
+              <code>map[string]CheckFunc</code> or a samber/do injector." Quick Start switches to
+              <code>NewChecks</code> + <code>WithCriticalServices</code> + <code>RegisterRoutes</code>;
+              the injector example becomes "If you use samber/do". Same change in the pkg.go.dev
+              doc comment and the AGENTS.md one-liner.
+            </div>
+          </div>
+
+          <div class="issue issue-critical" id="d2">
+            <span class="severity severity-critical">Blocking &middot; 15 reviews spend effort here</span>
+            <h3>D2. Nothing up front says which deployments should not adopt</h3>
+            <div class="where">README.md "What go-health is NOT" :234-243 &middot; FEATURES.md</div>
+            <p>
+              Fifteen reviews (audiblesync, business-networking, docs-gates, google-domain-detector,
+              GoReleaser-Wizard, -plan, index, io-surface, journal, knowledge-graph,
+              offline-banner, printer-monitor, profileagent, pim-sync, summit-planner) each
+              establish non-fit from scratch: no long-running process, no orchestrator, single
+              replica behind a vHost, a Rust crate. "What go-health is NOT" argues against a
+              diagnostics page, not against a CLI. business-networking needed a FEATURES.md sweep
+              to learn there is no exit-code path. The best statements of who the library is for
+              are written in consumers' RECONSIDER-WHEN rows, not in the library.
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix: a stop table above the fold</strong>
+              "Adopt if: a long-running Go process that something polls (kubelet, load balancer,
+              systemd watchdog, Cloud Run). Do not adopt if: one-shot CLI, batch job, library,
+              single-user loopback app, or you are already on go-appkit or cqrs-htmx, whose health
+              bridge mounts these probes for you." Three lines save fifteen reviews their opening
+              section.
+            </div>
+          </div>
+
+          <div class="issue issue-critical" id="d3">
+            <span class="severity severity-critical">Blocking &middot; 16 reviews for the first item alone</span>
+            <h3>D3. The sharp edges live in fine print, and reviewers find them by accident</h3>
+            <div class="where">CHANGELOG.md v0.10.0 &middot; README.md:365, :640-672 &middot; classifier.go, lifecycle.go, checks.go</div>
+            <p>
+              Sixteen reviews mention the stamp-plus-panic contract, nearly all citing the
+              CHANGELOG rather than the README recipe. The same pattern repeats for every other
+              footgun; the right column is where the reviewer had to go.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Sharp edge</th>
+                  <th>Where reviewers found it</th>
+                  <th>Who hit it</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>DefaultRoutes()</code> mounts <code>/version</code>; an unstamped probe panics at registration</td>
+                  <td>CHANGELOG v0.10.0</td>
+                  <td>ai-router, audiblesync, invoices, go-compliance, GmbH, journal, nextd, project-discovery-daemon, quotaboard, standard-bug-tracking-schema, webphone, go-taskqueue, go-service-template, browser-history, offline-banner, pim-sync</td>
+                </tr>
+                <tr>
+                  <td>Never-invoked lazy services health-check as pass on the injector path</td>
+                  <td>README Troubleshooting :652-659</td>
+                  <td>standard-bug-tracking-schema ("falsely-green readiness"), invoices</td>
+                </tr>
+                <tr>
+                  <td>Readiness 503s only on critical checks; warn stays 200</td>
+                  <td>classifier.go:44-70</td>
+                  <td>go-compliance, pim-sync, testing, journal</td>
+                </tr>
+                <tr>
+                  <td>What should be critical vs warn</td>
+                  <td>nowhere; consumer invented it</td>
+                  <td>go-cqrs-lite ("what is critical vs warn for a CQRS app?")</td>
+                </tr>
+                <tr>
+                  <td><code>health.Off</code> exists for unconfigured dependencies</td>
+                  <td>types.go:106, classifier.go:10-14</td>
+                  <td>go-compliance (its one soft spot), go-taskqueue, project-discovery-daemon</td>
+                </tr>
+                <tr>
+                  <td><code>NewWithDetailedCheck</code> accepts any executor, including a sequential loop</td>
+                  <td>accessors.go:43</td>
+                  <td>browser-history (planned an upstream feature request for a seam that exists)</td>
+                </tr>
+                <tr>
+                  <td>Timeout is batch-level; no per-check deadline is exported</td>
+                  <td>checks.go, internal <code>runBoundedCheck</code></td>
+                  <td>Cyberdom, PapDashboard, go-taskqueue</td>
+                </tr>
+                <tr>
+                  <td><code>StatusSince</code> is probe-observed and resets on restart</td>
+                  <td>types.go:56-62</td>
+                  <td>pim-sync</td>
+                </tr>
+                <tr>
+                  <td>One-way drain latch; <code>MarkShuttingDown</code> before <code>Shutdown</code></td>
+                  <td>lifecycle.go:170-212</td>
+                  <td>go-compliance, GmbH, standard-bug-tracking-schema, go-taskqueue, Code-To-CV-Agent</td>
+                </tr>
+                <tr>
+                  <td>Custom <code>Routes</code> patterns keep legacy endpoint names</td>
+                  <td>handlers.go:14-18</td>
+                  <td>invoices, GmbH</td>
+                </tr>
+                <tr>
+                  <td>Prometheus exposition is a 40-line composition on <code>WithEvaluationHook</code></td>
+                  <td>prometheus_example_test.go + design note</td>
+                  <td>Cyberdom, ai-router (verified it works); cqrs-htmx ("metrics section unexplored")</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout callout-teal">
+              <strong>Fix: one "Sharp edges" page, each edge with a three-line recipe</strong>
+              Move the Troubleshooting section up, add the rows above, and cross-link each row
+              from the option it belongs to. The v0.10.0 breaking entries deserve a callout in the
+              README at the <code>DefaultRoutes</code> reference, not only in the changelog.
+            </div>
+          </div>
+
+          <div class="issue issue-important" id="d4">
+            <span class="severity severity-important">Important &middot; 13 reviews</span>
+            <h3>D4. Adopting from a hand-rolled endpoint has no migration recipe</h3>
+            <div class="where">README.md, no section &middot; docs/cookbooks</div>
+            <p>
+              Thirteen projects are a genuine fit and still hand-roll health: ai-router
+              (<code>/health</code> returns a hardcoded 2009 epoch), GmbH ("two health endpoints
+              that never check anything"), go-cqrs-lite (its blessed example's liveness "cannot
+              fail"), testing (~300 hand-rolled lines, liveness handler unwired),
+              standard-bug-tracking-schema (three hand-rolled surfaces, two dead). Every one of
+              those reviews wrote its own <code>NewChecks</code> + <code>RegisterRoutes</code> +
+              <code>MarkShuttingDown</code> snippet. The ask is consistent: keep my JSON
+              contract, keep my endpoint names, mount on my existing mux.
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix: a "Replace your /health in 15 lines" cookbook</strong>
+              Custom <code>Routes</code> for legacy names, <code>NewChecks</code> over existing
+              <code>func(ctx) error</code> checks, <code>RegisterRoutes(mux, ...)</code> on a
+              stdlib mux, drain in three lines. One page per deployment target the reviews name:
+              systemd, NixOS curl-poll, Cloud Run, Kubernetes.
+            </div>
+          </div>
+
+          <div class="issue issue-important" id="d5">
+            <span class="severity severity-important">Important &middot; 21 reviews</span>
+            <h3>D5. Reviewers cite library source because the docs do not carry the facts</h3>
+            <div class="where">README.md:79-87, :553-583 &middot; go.mod &middot; repo layout</div>
+            <p>
+              Twenty-one reviews cite <code>classifier.go</code>, <code>handlers.go</code>,
+              <code>checks.go</code> and friends by line number. Specific facts that were only
+              establishable by reading the tree: the three runtime dependencies and that the
+              injector-free path still ships samber/do in the module graph (ai-router, Cyberdom,
+              nextd, summit-planner, docs-gates); the Go 1.27 floor; <code>checks.Disk</code> is
+              Linux-shaped (invoices); <code>checks.Database</code> needs a <code>*sql.DB</code>
+              (go-compliance, dnsblockd); the repo has three go.mod files while
+              <code>checks</code>, <code>aggregate</code> and <code>federation</code> are packages
+              of the root module (go-compliance; GmbH reported "single module", go-cqrs-lite
+              dated the v0.10.0 tag 2026-11-20 when it is 2026-11-04).
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix: a "Facts" block</strong>
+              Module layout, dependency list with the honest note that do ships even when unused,
+              platform limits of each battery, tag date. Ten lines in README; the same block goes
+              into the skill.
+            </div>
+          </div>
+
+          <div class="issue issue-important" id="d6">
+            <span class="severity severity-important">Important &middot; 4 different numbers</span>
+            <h3>D6. The fleet size is quoted four ways</h3>
+            <div class="where">README.md:677-684 &middot; docs/adoption-matrix.md &middot; consumers' STACK.md</div>
+            <p>
+              README says 15 direct plus 16 indirect. Reviews repeat "15 direct", "14 direct",
+              "22 consumers" (go-compliance's STACK.md), "30 projects per meta, 21 modules
+              verified" (business-networking). ai-router frames go-health as "the fleet's
+              standard probe SDK" on a number that cannot be reconciled.
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix: one number, one counting rule, one owner</strong>
+              State it as "N direct requires, verified by <code>go mod graph</code> on DATE",
+              keep the adoption matrix as the list, and make the number a docs-check gate like the
+              API block already is.
+            </div>
+          </div>
+
+          <div class="issue issue-nice" id="d7">
+            <span class="severity severity-nice">Nice to have &middot; 2 reviews</span>
+            <h3>D7. Release notes were misread once, and are re-read on every bump</h3>
+            <div class="where">CHANGELOG.md</div>
+            <p>
+              webphone's first pass glossed v0.10.0 as "no API change"; the 2026-11-22 re-read
+              corrected it. go-taskqueue concludes "every minor bump deserves a skim of the
+              CHANGELOG". Lockstep bumps with go-health-dashboard and go-appkit/health are
+              choreography reviewers had to improvise (webphone finished the dashboard's stalled
+              release; CV records a required lockstep bump).
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix</strong>
+              A "Bumping go-health" page: which companions must move together, how to verify a
+              tag on the proxy, and a migration table for v0.9.0 and v0.10.0.
+            </div>
+          </div>
+        </section>
+
+        <section id="marketing">
+          <h2><span class="num">02</span>Marketing and positioning findings</h2>
+
+          <div class="issue issue-critical" id="m1">
+            <span class="severity severity-critical">Blocking &middot; tagline</span>
+            <h3>M1. The pitch sells the narrowest entry point</h3>
+            <div class="where">README.md:1-5</div>
+            <p>
+              "for samber/do v2 containers" names the path five of nine adopters avoid. Among
+              adopters, <code>NewChecks</code> is the dominant entry (ChastityAPI, dnsblockd,
+              go-compliance, webphone's test compositions); among non-adopters, the do
+              association is a stated rejection reason (Cyberdom, summit-planner,
+              project-discovery-daemon, docs-gates). The strongest true sentence is not being
+              said: <em>any Go function can be a check, no container needed.</em>
+            </p>
+          </div>
+
+          <div class="issue issue-critical" id="m2">
+            <span class="severity severity-critical">Blocking &middot; the whole funnel</span>
+            <h3>M2. Nine adopt, thirteen should and do not</h3>
+            <div class="where">Appendix table, "Verdict class" column</div>
+            <p>
+              Of 39 reviews, 9 use the library (scores 36 to 100), 15 are out of scope by
+              deployment shape, and 13 are a genuine fit with hand-rolled or fictional health
+              endpoints (ai-router, GmbH, go-cqrs-lite, testing, standard-bug-tracking-schema,
+              invoices, PapDashboard, media-atlas, nextd, quotaboard, project-discovery-daemon,
+              browser-history, Cyberdom). Scores are bimodal for a reason: once adopted, the
+              library is used well; before adoption, nothing converts the fit-case projects.
+              Their stated blockers, in order: wire-contract preservation (invoices, PapDashboard),
+              dependency count (nextd, media-atlas, quotaboard), the missing per-check severity
+              override (go-taskqueue, Cyberdom, dnsblockd's warn check), and no example (D4).
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="m3">
+            <span class="severity severity-important">Important &middot; 13 reviews</span>
+            <h3>M3. "Alpha" plus breaking 0.x minors is a stated reason to wait</h3>
+            <div class="where">README.md:11 &middot; CHANGELOG v0.9.0, v0.10.0</div>
+            <p>
+              go-cqrs-lite and invoices name v1.0 as their trigger ("removes the alpha caveat");
+              journal: "0.x churn is real, pin only released tags"; invoices calls the v0.10.0
+              panic "evidence that 0.x minors can move behavior". The README promises a stable
+              three-probe surface in the same paragraph that disclaims everything else.
+            </p>
+            <div class="callout callout-amber">
+              <strong>Decision needed</strong>
+              Either commit to "no breaking change without a deprecation cycle" in writing (the
+              policy doc exists; say it in the stability note), or cut v1.0. Every review that
+              waits is a review that re-verifies the same tag next month.
+            </div>
+          </div>
+
+          <div class="issue issue-important" id="m4">
+            <span class="severity severity-important">Important &middot; 5 stated rejections</span>
+            <h3>M4. samber/do ships even when it is not used, and that costs adoptions</h3>
+            <div class="where">go.mod &middot; README.md:61</div>
+            <p>
+              Cyberdom rejects "against the explicit 2026-10-31 decision" to stay stdlib-only in
+              that package; ai-router notes the do edge is pulled in "even though the
+              injector-free constructors never touch a container"; summit-planner and
+              project-discovery-daemon rejected do by name in their stack tables. README says
+              "already in the module graph", which is true for appkit projects and false for
+              everyone else.
+            </p>
+            <div class="callout callout-amber">
+              <strong>Options, owner's call</strong>
+              (a) Say it plainly in the Facts block; (b) a tiny <code>health/checks</code>-style
+              do-free module for the stdlib-only crowd; (c) accept the loss and document who it
+              excludes. The reviews only need (a); (b) is a product decision.
+            </div>
+          </div>
+
+          <div class="issue issue-important" id="m5">
+            <span class="severity severity-important">Important &middot; 9 reviews</span>
+            <h3>M5. The bridges hide the library and quietly disable its main feature</h3>
+            <div class="where">go-appkit preset &middot; go-appkit/health &middot; cqrs-htmx/health &middot; docs/consumer-verification.md</div>
+            <p>
+              Nine reviews reach go-health only through a mediator. go-service-template (score 36)
+              proves the worst case: the preset calls <code>NewProbe</code> with zero options, so
+              no preset-registered check can ever be critical and a failing dependency leaves
+              readiness at 200. media-atlas records the same through its <code>Failed == 0</code>
+              mount. index's verdict: "if triggers fire, adopt via go-appkit/health, not raw
+              go-health". The library's docs never say what the bridges pass through and what
+              they drop.
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix: a "Ways to reach go-health" page</strong>
+              Direct, cqrs-htmx bridge, go-appkit preset; for each, which options are reachable
+              today. It turns a silent warn-only trap into a documented limit and gives the preset
+              a named gap to close.
+            </div>
+          </div>
+
+          <div class="issue issue-nice" id="m6">
+            <span class="severity severity-nice">Nice to have</span>
+            <h3>M6. Feature breadth is marketed; the used core is not</h3>
+            <div class="where">README.md "Key Features" :245-266 &middot; "Fleet" :677</div>
+            <p>
+              Zero of 39 reviews use <code>aggregate</code> or <code>federation</code>;
+              <code>WithInstanceID</code> has one adopter (dnsblockd, POD_NAME); the recorder
+              path has two. The Key Features list gives all of them equal billing with the three
+              ideas every adopter actually uses: liveness never checks dependencies, readiness
+              gates on critical only, startup latches. The best proof points are already in the
+              reviews and nowhere in the README: dnsblockd's CLOSE_WAIT wedges, CV's boot-window
+              fix, standard-bug-tracking-schema's "ready with the DB down".
+            </p>
+            <div class="callout callout-teal">
+              <strong>Fix</strong>
+              Three "what it caught" vignettes under "Why three probes?", and a one-line honest
+              note on aggregate and federation ("for multi-process and hub deployments; most
+              services need neither").
+            </div>
+          </div>
+        </section>
+
+        <section id="skills">
+          <h2><span class="num">03</span>AI skill findings</h2>
+          <p>
+            A skill is a SKILL.md that teaches coding agents when and how to use a library. All
+            39 reviews were agent-authored. The sibling libraries each fleet service also
+            depends on ship one: httputil, samber-do-best-practices, cqrs-htmx, cmdguard,
+            go-aichat. go-health ships none; the only skill mentioned in any review is
+            go-cqrs-lite's, which audiblesync leaned on for its health decision.
+          </p>
+
+          <div class="issue issue-critical" id="s1">
+            <span class="severity severity-critical">Blocking</span>
+            <h3>S1. One review describes a library that does not exist</h3>
+            <div class="where">google-domain-detector/docs/review/libs/go-health.md, "What the library is"</div>
+            <p>
+              It reports "Core <code>Registry</code> + <code>NewRegistry</code>/<code>MustRegistry</code>,
+              5 aggregation strategies (All, Any, Count of healthy, Failover,
+              Criticality-weighted), a <code>live</code> package" and lists files
+              <code>health.go, registry.go, aggregator.go, http.go, live.go</code>. No such
+              symbols exist. Every other review describes the <code>Probe</code> surface. The
+              verdict happened to be right (a CLI should not adopt); the reasoning was fiction.
+              A canonical API description is the one thing that prevents this class.
+            </p>
+          </div>
+
+          <div class="issue issue-critical" id="s2">
+            <span class="severity severity-critical">Blocking</span>
+            <h3>S2. A false premise outlived its correction by two weeks and five reviews</h3>
+            <div class="where">journal (baseline 2026-11-08, refresh 2026-11-22); pbx-lens 11-12; profileagent 11-17; offline-banner 11-18; printer-monitor 11-22</div>
+            <p>
+              journal's baseline blocked on "requires a samber/do container"; the refresh says
+              that was "already false when written". pbx-lens, profileagent, offline-banner and
+              printer-monitor repeated it afterwards. An agent choosing for a DI-less project
+              skips the library on a fact that stopped being true in October. This is a routing
+              decision, and routing decisions are what a skill's stop rules encode.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="s3">
+            <span class="severity severity-important">Important &middot; 21 reviews</span>
+            <h3>S3. Every review re-derives the API from source</h3>
+            <div class="where">21 of 39 reviews cite go-health .go files by line</div>
+            <p>
+              go-compliance pinned warn semantics to <code>classifier.go:47-70</code>; Cyberdom
+              read nine source files row by row; pim-sync built a symbol table with file:line
+              for every capability; nextd states "public surface from source + README". The
+              reviews also misreported repo facts along the way (single vs three modules, tag
+              date). A facts block plus a symbol table in a skill removes the whole exercise.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="s4">
+            <span class="severity severity-important">Important</span>
+            <h3>S4. Consumers keep private gotcha notes because the library has no shared one</h3>
+            <div class="where">Code-To-CV-Agent "gotcha 1/16"; CV docs/agents/health.md; ChastityAPI CONSOLE_GOTCHAS; cqrs-htmx health/README.md:24</div>
+            <p>
+              The <code>duration_ns</code> int64 wire convention, "the probe must not be
+              registered in the injector it reads" (webphone), the refused recorder option on the
+              bridge path, the drain-before-listener order: each is written down once per
+              consumer, in that consumer's voice, sometimes confirmed by the owner personally
+              ("Lars-confirmed acceptable"). One skill would make them fleet knowledge.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="s5">
+            <span class="severity severity-important">Important</span>
+            <h3>S5. The mis-wirings a skill would have flagged are already shipped</h3>
+            <div class="where">testing, standard-bug-tracking-schema, go-compliance, GmbH, ai-router</div>
+            <p>
+              testing: liveness handler unwired, readiness 503s on any failure, DB ping on every
+              request. standard-bug-tracking-schema: a never-called setup function that would
+              panic the mux if wired. go-compliance: conditionally registers <code>cache-disk</code>
+              instead of returning <code>health.Off</code>. ai-router: hardcoded 2009 epoch.
+              The review skill found these; a go-health skill at write time would have prevented
+              them.
+            </p>
+          </div>
+        </section>
+
+        <section id="skill-design">
+          <h2><span class="num">04</span>Proposed skill: <code>go-health</code></h2>
+          <p>
+            Shape follows httputil's: a router with no code and no tables, every fact living
+            once in the README, and a test in the repo keeping the links valid. Location follows
+            cmdguard, cqrs-htmx and go-aichat: <code>.agents/skills/go-health/SKILL.md</code> in
+            this repo, symlinked into the fan-out. Author it under the
+            <code>how-to-write-skills</code> rules; everything below is the content outline, not
+            the file.
+          </p>
+
+          <pre><code>---
+name: go-health
+description: &gt;-
+  Use when a Go service needs liveness/readiness/startup endpoints, a drain flip,
+  a /version endpoint, or a readiness that gates on critical dependencies, and
+  the task names go-health or a pattern it owns: "/healthz", "/readyz",
+  "/startupz", "restart cascade", "readiness 503", "critical vs non-critical
+  check", "NewChecks", "WithCriticalServices", "MarkShuttingDown", an adoption
+  review of a repo that imports github.com/larsartmann/go-health. Use it even
+  when the library is not named, and to decide NOT to adopt it.
+---</code></pre>
+
+          <div class="migration-step">
+            <div class="migration-num">1</div>
+            <div class="migration-content">
+              <h4>Stop rule: is there something to probe?</h4>
+              <p>
+                A long-running Go process polled by a kubelet, load balancer, systemd watchdog or
+                Cloud Run. One-shot CLI, batch job, library, non-Go: verdict
+                <code>NOT APPLICABLE: no long-running process</code>, one line of evidence, stop.
+                This one rule answers 15 of the 39 reviews without touching the feature list.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">2</div>
+            <div class="migration-content">
+              <h4>Already on a bridge?</h4>
+              <p>
+                go-appkit preset, go-appkit/health, cqrs-htmx/health, go-health-dashboard: say
+                what each passes through and what it drops today (criticality is unreachable
+                through the preset). Do not add a second probe next to the bridge's.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">3</div>
+            <div class="migration-content">
+              <h4>Pick the constructor</h4>
+              <p>
+                The README's "Which constructor should I use?" table, linked. Default answer for
+                a new service: <code>NewChecks</code>. The injector path only when the container
+                already exists, with the lazy-services caveat stated in the same breath.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">4</div>
+            <div class="migration-content">
+              <h4>Wire it: the six-line pattern and the sharp edges</h4>
+              <p>
+                Construct, <code>Start</code>, <code>RegisterRoutes</code>, stamp
+                <code>WithVersion</code> before mounting <code>DefaultRoutes()</code>,
+                <code>MarkShuttingDown</code> before closing the listener, <code>Shutdown</code>
+                last. Then the D3 table as links into the README page, so the facts live once.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">5</div>
+            <div class="migration-content">
+              <h4>Replacing a hand-rolled endpoint</h4>
+              <p>
+                Link to the migration cookbook (D4): custom <code>Routes</code> for legacy names,
+                <code>NewChecks</code> over existing <code>func(ctx) error</code> functions, wire
+                contract preserved.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">6</div>
+            <div class="migration-content">
+              <h4>Review mode</h4>
+              <p>
+                Facts block (module layout, three go.mod files, dependencies, Go floor, tag date);
+                verification recipe (<code>git describe --tags</code>, sort with
+                <code>-V</code>, read the CHANGELOG "Changed" section on every bump); lockstep
+                note for go-health-dashboard and go-appkit/health; pointer to the severity-override
+                design note so an agent waiting on it knows it is watching a proposal.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout callout-teal">
+            <strong>Why a skill and not more README</strong>
+            Both. The README is the single source; the skill is what makes an agent open the
+            right section before it writes code or a verdict. The evidence is that 39 agents had
+            the README available and still went to the source.
+          </div>
+        </section>
+
+        <section id="plan">
+          <h2><span class="num">05</span>Plan of record</h2>
+          <p>Pareto order: the first three items close the majority of the review effort.</p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Addresses</th>
+                <th>Effort</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>README re-lead: tagline, <code>NewChecks</code> Quick Start, stop table, facts block</td>
+                <td>D1, D2, D5, M1</td>
+                <td>Low</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>"Sharp edges" page + "Bumping go-health" page</td>
+                <td>D3, D7</td>
+                <td>Low</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>Author <code>go-health</code> skill + evals</td>
+                <td>S1 to S5</td>
+                <td>Medium</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>Migration cookbook; "Ways to reach go-health" page</td>
+                <td>D4, M5</td>
+                <td>Medium</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>One fleet number with a counting rule and a docs-check gate</td>
+                <td>D6</td>
+                <td class="yes">Trivial</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>Stability note: owner decision on v1.0 or a written no-break promise</td>
+                <td>M3</td>
+                <td>Decision</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>Three "what it caught" vignettes; honest note on aggregate and federation</td>
+                <td>M6</td>
+                <td>Low</td>
+                <td class="no">Open</td>
+              </tr>
+              <tr>
+                <td>Owner decision: do-free module or document the exclusion</td>
+                <td>M4</td>
+                <td>Decision</td>
+                <td class="no">Open</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Out of this report's scope but surfaced by it: the CI "Fleet skew" job has failed on
+            4 of the last 5 runs because <code>--source local</code> expects
+            <code>/home/runner/projects</code>; the v0.10.0 panic in go-appkit's
+            <code>NoDashboard</code> path (go-service-template, reproduced); the per-check
+            severity override that three reviews are waiting on.
+          </p>
+        </section>
+
+        <section id="appendix">
+          <h2><span class="num">&#9670;</span>Appendix</h2>
+          <h3>Per-review verdicts</h3>
+          <p>
+            Verdict classes are this report's reading of each review's own verdict line. Scores
+            are as each review stated them; many reviews give none.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Verdict class</th>
+                <th>Score</th>
+                <th>Pin</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>webphone</td><td class="yes">In use</td><td>100</td><td>v0.10.0 direct</td></tr>
+              <tr><td>CV</td><td class="yes">In use</td><td>95</td><td>v0.8.1 (two minors behind)</td></tr>
+              <tr><td>dnsblockd</td><td class="yes">In use</td><td>95</td><td>v0.10.0</td></tr>
+              <tr><td>go-compliance</td><td class="yes">In use</td><td>94</td><td>v0.10.0 direct</td></tr>
+              <tr><td>ChastityAPI</td><td class="yes">In use</td><td>86</td><td>v0.10.0 direct</td></tr>
+              <tr><td>Code-To-CV-Agent</td><td class="yes">In use (appkit bridge)</td><td>80</td><td>v0.10.0</td></tr>
+              <tr><td>cqrs-htmx</td><td class="yes">In use (own bridge module)</td><td>65</td><td>v0.10.0 direct in bridge</td></tr>
+              <tr><td>go-taskqueue</td><td class="yes">In use, wire schema only</td><td>59</td><td>v0.10.0 direct</td></tr>
+              <tr><td>go-service-template</td><td class="yes">In use, preset-mediated</td><td>36</td><td>v0.10.0 indirect</td></tr>
+              <tr><td>GmbH</td><td class="no">Fit, not adopted (hardcoded "ok")</td><td>0</td><td>none</td></tr>
+              <tr><td>ai-router-implementation</td><td class="no">Fit, not adopted (2009 epoch on /health)</td><td>none</td><td>none</td></tr>
+              <tr><td>go-cqrs-lite</td><td class="no">Fit, not adopted (template liveness cannot fail)</td><td>13</td><td>none</td></tr>
+              <tr><td>testing</td><td class="no">Fit, not adopted (~300 hand-rolled lines)</td><td>17</td><td>none</td></tr>
+              <tr><td>standard-bug-tracking-schema</td><td class="no">Fit, not adopted (ready stub with DB down)</td><td>9</td><td>none</td></tr>
+              <tr><td>invoices</td><td class="no">Fit, deferred (wire contract)</td><td>none</td><td>none</td></tr>
+              <tr><td>PapDashboard</td><td class="no">Fit, deferred (wire contract)</td><td>none</td><td>none</td></tr>
+              <tr><td>media-atlas</td><td class="no">Fit, not adopted</td><td>38</td><td>none</td></tr>
+              <tr><td>nextd</td><td class="no">Fit, not adopted (dependency count)</td><td>30</td><td>none</td></tr>
+              <tr><td>quotaboard</td><td class="no">Fit, not adopted</td><td>0</td><td>none</td></tr>
+              <tr><td>project-discovery-daemon</td><td class="no">Fit, deliberate exception</td><td>0</td><td>none</td></tr>
+              <tr><td>browser-history</td><td class="no">Fit, not adopted (vocabulary borrowed)</td><td>0</td><td>none</td></tr>
+              <tr><td>Cyberdom</td><td class="no">Fit, rejected (do dependency, tri-state)</td><td>0</td><td>none</td></tr>
+              <tr><td>index</td><td class="no">Out of scope (appkit bridge serves probes)</td><td>none</td><td>none</td></tr>
+              <tr><td>pbx-lens</td><td class="no">Out of scope (done in-house, right semantics)</td><td>none</td><td>none</td></tr>
+              <tr><td>journal</td><td class="no">Out of scope (single replica, all-critical law)</td><td>0</td><td>none</td></tr>
+              <tr><td>summit-planner</td><td class="no">Out of scope (no orchestrator)</td><td>none</td><td>none</td></tr>
+              <tr><td>audiblesync</td><td class="no">Out of scope (single-user LAN)</td><td>none</td><td>none</td></tr>
+              <tr><td>business-networking</td><td class="no">Out of scope (one-shot CLI)</td><td>none</td><td>none</td></tr>
+              <tr><td>docs-gates</td><td class="no">Out of scope (exit-code CLI)</td><td>0</td><td>none</td></tr>
+              <tr><td>google-domain-detector</td><td class="no">Out of scope (foreground CLI)</td><td>n/a</td><td>none</td></tr>
+              <tr><td>GoReleaser-Wizard</td><td class="no">Out of scope (single-shot generator)</td><td>n/a</td><td>none</td></tr>
+              <tr><td>GoReleaser-Wizard-plan</td><td class="no">Out of scope (copy of the above)</td><td>n/a</td><td>none</td></tr>
+              <tr><td>io-surface</td><td class="no">Out of scope</td><td>none</td><td>none</td></tr>
+              <tr><td>knowledge-graph</td><td class="no">Out of scope (batch CLI)</td><td>none</td><td>none</td></tr>
+              <tr><td>offline-banner</td><td class="no">Out of scope (QML + systemd)</td><td>n/a</td><td>none</td></tr>
+              <tr><td>printer-monitor</td><td class="no">Out of scope (Rust)</td><td>n/a</td><td>none</td></tr>
+              <tr><td>profileagent</td><td class="no">Out of scope (short-lived per command)</td><td>none</td><td>none</td></tr>
+              <tr><td>pim-sync</td><td class="no">Out of scope (systemd timer oneshot)</td><td>none</td><td>none</td></tr>
+              <tr><td>wise-transaction-visualization</td><td class="no">Out of scope (CSV CLI)</td><td>none</td><td>none</td></tr>
+            </tbody>
+          </table>
+
+          <h3>Method</h3>
+          <p>
+            Source: <code>~/projects/*/docs/review/libs/go-health.md</code>, 43 files, 39 unique
+            (cqrs-htmx-w3 and go-cqrs-lite-issues are byte-identical copies of their originals).
+            Each unique file was read in full; four extraction passes recorded per-file verdicts,
+            a capability census, doc gaps, positioning gaps and agent signals; the counts in this
+            report were then re-derived by grep over the files where a pattern allowed it (16 for
+            the stamp-plus-panic contract, 21 for source citations, 13 for alpha mentions, 14 for
+            do-bound phrasing). Verdict classes in the table are this report's classification.
+            Companion research: <code>docs/research/2026-10-27_fleet-consumer-needs.md</code>
+            (supplier-side needs N1 to N14); this report covers the demand side those needs
+            did not reach.
+          </p>
+          <h3>Not verified here</h3>
+          <p>
+            Unverified: that go-appkit's <code>NoDashboard</code> panic still reproduces on
+            current appkit (one review reproduced it 2026-11-23); the exact fleet count (D6
+            exists because it could not be reconciled from the reviews).
+          </p>
+        </section>
+
+        <footer class="footer">
+          Generated 2026-12-02 &middot; Evidence: 39 consumer reviews of go-health v0.9.0 to
+          v0.10.0 &middot; Library HEAD v0.10.0-16-gc89e81b
+        </footer>
+      </main>
+    </div>
+
+    <!-- Progressive-enhancement scrollspy. Nav still works without JS via anchor links. -->
+    <script>
+      (function () {
+        if (!("IntersectionObserver" in window)) return;
+        var nav = document.querySelector("[data-nav]");
+        if (!nav) return;
+        var links = nav.querySelectorAll('a[href^="#"]');
+        var ids = Array.from(links).map(function (l) {
+          return l.getAttribute("href").slice(1);
+        });
+        var sections = ids
+          .map(function (id) {
+            return document.getElementById(id);
+          })
+          .filter(Boolean);
+        if (!sections.length) return;
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                links.forEach(function (link) {
+                  link.classList.toggle(
+                    "active",
+                    link.getAttribute("href") === "#" + entry.target.id,
+                  );
+                });
+              }
+            });
+          },
+          { rootMargin: "-80px 0px -60% 0px", threshold: 0 },
+        );
+        sections.forEach(function (s) {
+          observer.observe(s);
+        });
+      })();
+    </script>
+  </body>
+</html>

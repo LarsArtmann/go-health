@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -231,23 +232,46 @@ func TestNewChecks_EmptyMapPasses(t *testing.T) {
 	}
 }
 
+// ExampleNewChecks mirrors the README Quick Start with a dependency that
+// fails: construct from a named-check map, start the background loop, mount
+// the default routes, and read readiness back over HTTP. "cache" is not
+// critical, so its failure is "warn" and the response stays 200.
 func ExampleNewChecks() {
 	probe := health.NewChecks(map[string]health.CheckFunc{
-		"database": func(_ context.Context) error { return nil },
-		"cache":    func(_ context.Context) error { return nil },
-	})
+		"database": func(context.Context) error { return nil },
+		"cache":    func(context.Context) error { return errConnRefused },
+	},
+		health.WithCriticalServices("database"),
+		health.WithVersion("1.2.3"),
+	)
 
-	resp := probe.Evaluate(context.Background())
+	if err := probe.Start(context.Background()); err != nil {
+		fmt.Println("start:", err)
 
-	names := make([]string, 0, len(resp.Checks))
-	for name := range resp.Checks {
-		names = append(names, name)
+		return
 	}
+	defer probe.Shutdown()
 
-	slices.Sort(names)
+	mux := http.NewServeMux()
+	probe.RegisterRoutes(mux, health.DefaultRoutes())
 
-	fmt.Println(resp.Status, names)
-	// Output: pass [cache database]
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	resp, err := http.Get(server.URL + "/readyz")
+	if err != nil {
+		fmt.Println("get:", err)
+
+		return
+	}
+	defer resp.Body.Close()
+
+	fmt.Println("readyz:", resp.StatusCode, probe.Status())
+	fmt.Println("version stamp:", probe.CachedResponse().Version)
+
+	// Output:
+	// readyz: 200 warn
+	// version stamp: 1.2.3
 }
 
 func keysOf(checks map[string]health.Check) []string {

@@ -207,7 +207,8 @@ func WithClient(*http.Client) Option // transport control, pooling, TLS
 func WithTimeout(time.Duration) Option // per-fetch deadline, default 5s
 
 func (p *Prober) CachedResponse() health.Response
-func (p *Prober) SourceStatuses() map[string]health.Status // per-remote roll-up, own claim verbatim
+func (p *Prober) SourceStatuses() map[string]health.Status // per-remote roll-up, own claim verbatim; one full fetch pass
+func (p *Prober) ReadView() (health.Response, map[string]health.Status) // both answers from ONE fetch pass
 func (p *Prober) RefreshInterval() time.Duration // always 0
 func (p *Prober) MarkShuttingDown()              // one-way drain: readiness 503, fetches continue
 func (p *Prober) LivenessHandler() http.HandlerFunc

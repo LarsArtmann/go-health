@@ -1,6 +1,6 @@
 # Accessor read cost: `CachedResponse` and `SourceStatuses` are two passes
 
-**Date:** 2026-10-27 · **Status:** DECIDED (documented cost, no merged accessor)
+**Date:** 2026-10-27 · **Status:** DECIDED for the two accessors; the 2026-12-02 addendum at the end adds the one-pass `ReadView`
 **Milestone:** T23 · **Code:** `federation.SourceStatuses`,
 `aggregate.Aggregate.SourceStatuses`, `internal/merge`
 **Benchmark:** `BenchmarkMergedReadAndStatuses` (`federation/federation_benchmark_test.go`)
@@ -73,3 +73,57 @@ Add a combined accessor only when **both** hold:
 
 Until then the second pass is a documented, measured, caller-controlled cost —
 not a defect, and not a place for a silent cache.
+
+## Addendum 2026-12-02: the revisit conditions are met, `ReadView` is the answer
+
+**Status:** the decision above is superseded for consumers that need both
+answers; the two accessors and their documented cost stay as they are.
+
+### Why the decision is revisited
+
+1. **The cost is material outside loopback.** The deployed hub
+   (go-health-dashboard over 10 remotes, 120 checks) rendered a page by calling
+   both accessors, and does so on every page load, every SSE connect and every
+   changing pusher tick. The second pass is a second HTTP GET to all 10 remotes.
+2. **Both revisit conditions hold.** The cost is measured below, and the
+   combined shape needs no boolean mode (next section).
+
+### What shipped
+
+```go
+func (p *Prober) ReadView() (health.Response, map[string]health.Status)
+```
+
+One `fetchAll` pass feeds both folds: `merge` builds the document (and advances
+startup latches, exactly as `CachedResponse` does), and the pure
+`foldSourceStatuses` derives the per-remote verdicts from the same fetches.
+
+### Why this is not the rejected option
+
+The 2026-10-27 rejection rested on two costs, neither of which materialized:
+
+| Rejected because                                   | Why `ReadView` avoids it                                                                                                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The latch asymmetry would become a mode flag       | It is a separate method, not a flag on an existing one. The asymmetry is expressed structurally: `CachedResponse`/`ReadView` are the latching reads, `SourceStatuses` is the non-latching read.               |
+| It couples the two folds                           | The folds stay separate functions; they only share input. `foldSourceStatuses` is pure and is the single implementation behind `SourceStatuses` too, so the two accessors cannot drift apart.                 |
+| A new public type for a consumer population of one | There is no new type (a pair of existing ones), and the consumer is the dashboard every hub runs.                                                                                                             |
+
+### Measurement
+
+Same benchmark, 4 remotes over loopback, `-benchmem -count=3`, 2026-12-02:
+
+| Shape       | ns/op (3 runs) | B/op (3 runs)  | allocs/op |
+| ----------- | -------------- | -------------- | --------- |
+| `both`      | 678 k-774 k    | 75.0-76.5 kB   | 705-708   |
+| `read_view` | 471 k-484 k    | 39.2-40.1 kB   | 357-358   |
+
+Bytes and allocations halve, as the original record predicted for one pass
+instead of two. The single `fetchAll` count is pinned by
+`TestReadView_OneFetchPerRemote`.
+
+### What stays rejected
+
+Memoizing reads behind a window is still rejected: `ReadView` retains nothing,
+so it cannot serve one request's answers to another. Overlapping readers (a page
+load and a scrape in the same instant) still each start their own pass;
+coalescing those is a separate, undecided change.

@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Nothing yet.
+- `federation`: `Prober.ReadView() (health.Response, map[string]health.Status)` returns the merged document and the per-remote roll-up from a single fetch pass. It is exactly what `CachedResponse()` plus `SourceStatuses()` return, at half the bytes and allocations, so rows and per-remote verdicts describe one instant. Latch behavior is unchanged (the merged document's pass advances startup latches, as before). Rationale: the 2026-12-02 addendum in `docs/accessor-read-cost-design.md`.
+- `federation`: `BenchmarkMergedReadAndStatuses` gained a `read_view` shape.
 
 ### Changed
 
@@ -21,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Nothing yet.
+- Docs: `WithRefreshInterval` and `WithLiveThrottle` godoc, the package doc, README and FEATURES all said live mode "evaluates on every request". That is only true while no snapshot is published: `Start` publishes the boot-time batch even at interval zero, and readiness then serves it until a throttled live evaluation replaces it (`TestLiveMode_StartedProbeServesTheStartSnapshot`, `TestLiveMode_NeverStartedProbeEvaluatesPerRequest`, `TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot`). No behavior changed.
 
 ## [v0.10.0] - 2026-11-04
 

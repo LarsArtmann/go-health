@@ -267,8 +267,8 @@ func (p *Prober) cachedResponse(ctx context.Context) health.Response {
 // any other read.
 //
 // This is a fetch-count optimization, not a cache: the view is live, computed
-// from this call's fetches, so the merge-on-read contract is unchanged. See
-// docs/federation-read-view-design.md.
+// from this call's fetches, so the merge-on-read contract is unchanged. The
+// decision record is docs/accessor-read-cost-design.md (2026-12-02 addendum).
 func (p *Prober) ReadView() (health.Response, map[string]health.Status) {
 	return p.readView(context.Background())
 }

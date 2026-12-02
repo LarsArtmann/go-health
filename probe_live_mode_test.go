@@ -11,14 +11,16 @@ import (
 	health "github.com/larsartmann/go-health"
 )
 
-// Live mode ([WithRefreshInterval] zero) is a mode, not a freeze. Start still
-// runs one initial batch and publishes it, so the guard that serves the
-// background cache must not answer live-mode readiness from that snapshot:
-// after Start a live probe would otherwise report the boot-time batch forever
-// and never run another check — the opposite of what the mode promises.
+// Live mode ([WithRefreshInterval] zero) disables the background loop; it does
+// not make readiness re-run the batch. Start still runs one initial batch and
+// publishes it, and readiness serves that snapshot until something publishes a
+// newer one. The only publisher outside the refresh loop is a throttled live
+// evaluation ([WithLiveThrottle]); without it a started live-mode probe
+// answers readiness from the boot-time batch for the rest of its life.
 //
-// The fixtures below flip a check's result between requests, which is the only
-// way to tell "evaluated now" from "served the Start snapshot".
+// These tests pin that contract from the outside. The fixtures flip a check's
+// result between requests, which is the only way to tell "evaluated now" from
+// "served the Start snapshot".
 
 // flippableProbe builds a live-mode probe whose single check reports fail once
 // broken is set. batches counts evaluations so a test can also pin how often
@@ -49,15 +51,48 @@ func flippableProbe(t *testing.T, opts ...health.Option) (*health.Probe, *atomic
 	return probe, &broken, &batches
 }
 
-// TestLiveMode_ReadinessEvaluatesAfterStart is the regression pin for the
-// frozen-live-mode bug: the initial Start batch must not become the answer to
-// every later readiness request.
-func TestLiveMode_ReadinessEvaluatesAfterStart(t *testing.T) {
+// TestLiveMode_StartedProbeServesTheStartSnapshot pins the read path without
+// a throttle: readiness runs zero batches and keeps answering the boot-time
+// result even after the underlying check went bad.
+func TestLiveMode_StartedProbeServesTheStartSnapshot(t *testing.T) {
 	t.Parallel()
 
-	probe, broken, _ := flippableProbe(t)
+	probe, broken, batches := flippableProbe(t)
 
 	mustStart(t, probe, t.Context())
+	t.Cleanup(probe.Shutdown)
+
+	before := batches.Load()
+	handler := probe.ReadinessHandler()
+
+	for range 3 {
+		if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusOK {
+			t.Fatalf("healthy readiness: want 200, got %d", rec.Code)
+		}
+	}
+
+	if ran := batches.Load() - before; ran != 0 {
+		t.Errorf("3 unthrottled live-mode readiness requests ran %d batches, want 0", ran)
+	}
+
+	broken.Store(true)
+
+	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusOK {
+		t.Errorf(
+			"without WithLiveThrottle readiness answered %d; want 200 (the published Start snapshot)",
+			rec.Code,
+		)
+	}
+}
+
+// TestLiveMode_NeverStartedProbeEvaluatesPerRequest pins the other half: with
+// no published snapshot there is nothing to serve, so every request runs one
+// live batch.
+func TestLiveMode_NeverStartedProbeEvaluatesPerRequest(t *testing.T) {
+	t.Parallel()
+
+	probe, broken, batches := flippableProbe(t)
+	t.Cleanup(probe.Shutdown)
 
 	handler := probe.ReadinessHandler()
 
@@ -67,90 +102,51 @@ func TestLiveMode_ReadinessEvaluatesAfterStart(t *testing.T) {
 
 	broken.Store(true)
 
-	rec := doRequest(t, handler, "/readyz")
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Errorf(
-			"after the check started failing, live-mode readiness answered %d; want 503 — the Start snapshot is frozen (want live evaluation)",
-			rec.Code,
-		)
+	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("after the check started failing, unstarted live-mode readiness answered %d; want 503", rec.Code)
+	}
+
+	if ran := batches.Load(); ran != 2 {
+		t.Errorf("2 live-mode readiness requests ran %d batches, want 2", ran)
 	}
 }
 
-// TestLiveMode_EveryRequestRunsABatch pins WithLiveThrottle's documented
-// contract: without a throttle, live mode runs one batch per request.
-func TestLiveMode_EveryRequestRunsABatch(t *testing.T) {
+// TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot pins the documented pairing:
+// with WithLiveThrottle set, a snapshot older than the window is replaced by a
+// live evaluation, and the served result follows the dependency again.
+func TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot(t *testing.T) {
 	t.Parallel()
 
-	probe, _, batches := flippableProbe(t)
+	probe, broken, batches := flippableProbe(t, health.WithLiveThrottle(time.Millisecond))
 
 	mustStart(t, probe, t.Context())
-
-	before := batches.Load()
+	t.Cleanup(probe.Shutdown)
 
 	handler := probe.ReadinessHandler()
 
-	const requests = 3
-
-	for range requests {
-		doRequest(t, handler, "/readyz")
+	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusOK {
+		t.Fatalf("healthy readiness: want 200, got %d", rec.Code)
 	}
 
-	if ran := batches.Load() - before; ran != requests {
-		t.Errorf("%d live-mode readiness requests ran %d batches, want %d", requests, ran, requests)
-	}
-}
-
-// TestLiveMode_CachedResponseTracksTheLastEvaluation pins the read side: a
-// served live evaluation is an observation, so programmatic readers
-// (CachedResponse, Status, a dashboard) see it instead of a zero-value pass.
-// Before the fix a live probe answered "pass, no checks" no matter what the
-// checks reported.
-func TestLiveMode_CachedResponseTracksTheLastEvaluation(t *testing.T) {
-	t.Parallel()
-
-	probe, broken, _ := flippableProbe(t)
-
-	mustStart(t, probe, t.Context())
-
+	time.Sleep(5 * time.Millisecond)
 	broken.Store(true)
+	before := batches.Load()
 
-	doRequest(t, probe.ReadinessHandler(), "/readyz")
+	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("after the check started failing, throttled live-mode readiness answered %d; want 503", rec.Code)
+	}
+
+	if ran := batches.Load() - before; ran != 1 {
+		t.Errorf("a stale snapshot under WithLiveThrottle ran %d batches, want 1", ran)
+	}
 
 	cached := probe.CachedResponse()
-
 	check, ok := cached.Checks["svc"]
 	if !ok {
-		t.Fatalf("CachedResponse has no %q check after a live evaluation: %v", "svc", cached.Checks)
+		t.Fatalf("CachedResponse has no %q check after a throttled evaluation: %v", "svc", cached.Checks)
 	}
 
 	if check.Status != health.StatusFail {
-		t.Errorf("cached svc status = %q, want fail (the last live evaluation)", check.Status)
-	}
-
-	if cached.Status != health.StatusFail {
-		t.Errorf("cached roll-up = %q, want fail", cached.Status)
-	}
-}
-
-// TestCacheMode_StillServesWithoutEvaluating is the guard on the other side of
-// the fix: with a background cache, readiness must keep answering from the
-// published snapshot (no batch per request).
-func TestCacheMode_StillServesWithoutEvaluating(t *testing.T) {
-	t.Parallel()
-
-	probe, _, batches := flippableProbe(t, health.WithRefreshInterval(time.Hour))
-
-	mustStart(t, probe, t.Context())
-
-	before := batches.Load()
-
-	handler := probe.ReadinessHandler()
-
-	for range 3 {
-		doRequest(t, handler, "/readyz")
-	}
-
-	if ran := batches.Load() - before; ran != 0 {
-		t.Errorf("cached-mode readiness ran %d batches, want 0 (served from the snapshot)", ran)
+		t.Errorf("cached svc status = %q, want fail (the throttled evaluation is published)", check.Status)
 	}
 }

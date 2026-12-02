@@ -25,7 +25,10 @@ import (
 // flippableProbe builds a live-mode probe whose single check reports fail once
 // broken is set. batches counts evaluations so a test can also pin how often
 // the batch actually ran.
-func flippableProbe(t *testing.T, opts ...health.Option) (*health.Probe, *atomic.Bool, *atomic.Int64) {
+func flippableProbe(
+	t *testing.T,
+	opts ...health.Option,
+) (*health.Probe, *atomic.Bool, *atomic.Int64) {
 	t.Helper()
 
 	var broken atomic.Bool
@@ -103,7 +106,10 @@ func TestLiveMode_NeverStartedProbeEvaluatesPerRequest(t *testing.T) {
 	broken.Store(true)
 
 	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusServiceUnavailable {
-		t.Errorf("after the check started failing, unstarted live-mode readiness answered %d; want 503", rec.Code)
+		t.Errorf(
+			"after the check started failing, unstarted live-mode readiness answered %d; want 503",
+			rec.Code,
+		)
 	}
 
 	if ran := batches.Load(); ran != 2 {
@@ -133,7 +139,10 @@ func TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot(t *testing.T) {
 	before := batches.Load()
 
 	if rec := doRequest(t, handler, "/readyz"); rec.Code != http.StatusServiceUnavailable {
-		t.Errorf("after the check started failing, throttled live-mode readiness answered %d; want 503", rec.Code)
+		t.Errorf(
+			"after the check started failing, throttled live-mode readiness answered %d; want 503",
+			rec.Code,
+		)
 	}
 
 	if ran := batches.Load() - before; ran != 1 {
@@ -143,10 +152,17 @@ func TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot(t *testing.T) {
 	cached := probe.CachedResponse()
 	check, ok := cached.Checks["svc"]
 	if !ok {
-		t.Fatalf("CachedResponse has no %q check after a throttled evaluation: %v", "svc", cached.Checks)
+		t.Fatalf(
+			"CachedResponse has no %q check after a throttled evaluation: %v",
+			"svc",
+			cached.Checks,
+		)
 	}
 
 	if check.Status != health.StatusFail {
-		t.Errorf("cached svc status = %q, want fail (the throttled evaluation is published)", check.Status)
+		t.Errorf(
+			"cached svc status = %q, want fail (the throttled evaluation is published)",
+			check.Status,
+		)
 	}
 }

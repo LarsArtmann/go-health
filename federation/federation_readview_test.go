@@ -109,10 +109,21 @@ func TestReadView_MatchesTheTwoAccessors(t *testing.T) {
 	}
 
 	viaReadView, readViewStatuses := mustNew(t, remotes).ReadView()
-	viaAccessors, accessorStatuses := mustNew(t, remotes).CachedResponse(), mustNew(t, remotes).SourceStatuses()
+	viaAccessors, accessorStatuses := mustNew(
+		t,
+		remotes,
+	).CachedResponse(),
+		mustNew(
+			t,
+			remotes,
+		).SourceStatuses()
 
 	if viaReadView.Status != viaAccessors.Status {
-		t.Errorf("ReadView status = %q, accessors status = %q", viaReadView.Status, viaAccessors.Status)
+		t.Errorf(
+			"ReadView status = %q, accessors status = %q",
+			viaReadView.Status,
+			viaAccessors.Status,
+		)
 	}
 
 	if len(viaReadView.Checks) != len(viaAccessors.Checks) {

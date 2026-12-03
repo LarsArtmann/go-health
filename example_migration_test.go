@@ -2,7 +2,6 @@ package health_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,11 +28,11 @@ func ExampleNewChecks_keepHandRolledContract() {
 				return nil
 			}
 
-			return errors.New("connection refused")
+			return errConnectionRefused
 		},
 		"cache": func(context.Context) error {
 			if cacheDown {
-				return errors.New("connection refused")
+				return errConnectionRefused
 			}
 
 			return nil
@@ -62,10 +61,12 @@ func ExampleNewChecks_keepHandRolledContract() {
 	defer server.Close()
 
 	cacheDown = true
+
 	fmt.Println("cache down:", get(probe, server.URL+"/health"))
 
 	cacheDown = false
 	databaseUp = false
+
 	fmt.Println("database down:", get(probe, server.URL+"/health"))
 
 	// Output:
@@ -77,11 +78,12 @@ func ExampleNewChecks_keepHandRolledContract() {
 // throttle every request evaluates live and stores its result, so the
 // snapshot after the request is the body the request was served.
 func get(probe *health.Probe, url string) string {
-	resp, err := http.Get(url) //nolint:noctx // example
+	resp, err := http.Get(url)
 	if err != nil {
 		return err.Error()
 	}
 	defer resp.Body.Close()
+
 	_, _ = io.Copy(io.Discard, resp.Body)
 
 	return fmt.Sprintf("%d %s", resp.StatusCode, probe.CachedResponse().Status)

@@ -47,6 +47,17 @@ func (p *Prober) ReadinessHandler() http.HandlerFunc {
 // are set, then 200 with an empty checks map.
 func (p *Prober) StartupHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// A closed latch is terminal, so a latched federation answers without
+		// fetching: the poll no longer costs one request per remote.
+		if p.StartupComplete() {
+			writeResponse(w, http.StatusOK, health.Response{
+				Status: health.StatusPass,
+				Checks: map[string]health.Check{},
+			})
+
+			return
+		}
+
 		_ = p.cachedResponse(r.Context())
 
 		if p.StartupComplete() {

@@ -175,9 +175,17 @@ func (p *Prober) fetch(ctx context.Context, remote Remote) fetchResult {
 		return fetchResult{errMsg: "unexpected HTTP status " + resp.Status}
 	}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	// One byte past the cap distinguishes "too large" from "truncated JSON":
+	// the silent LimitReader cut alone would surface as a decode error.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
 		return fetchResult{errMsg: fmt.Sprintf("read body: %v", err)}
+	}
+
+	if len(body) > maxResponseBytes {
+		return fetchResult{
+			errMsg: fmt.Sprintf("response body exceeds the %d byte cap", maxResponseBytes),
+		}
 	}
 
 	return decodeDocument(body)

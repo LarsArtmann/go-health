@@ -1,6 +1,8 @@
 package federation
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/larsartmann/go-health"
@@ -69,4 +71,18 @@ func applyStartupLatchOverlay(resp health.Response, startupComplete bool) health
 	resp.Status = health.StatusFail
 
 	return resp
+}
+
+// HealthCheck implements do.HealthcheckerWithContext so a federation
+// registered in a samber/do injector participates in the container's
+// health cascade instead of being silently treated as healthy. The verdict
+// comes from one merged read (one fetch per remote, see the package doc)
+// and wraps [health.ErrProbeUnhealthy] on fail — an unreachable remote's
+// "name/reachable" row is a fail, as is a draining hub. Warn stays healthy.
+func (p *Prober) HealthCheck(ctx context.Context) error {
+	if p.cachedResponse(ctx).Status == health.StatusFail {
+		return fmt.Errorf("%w: federation reports fail", health.ErrProbeUnhealthy)
+	}
+
+	return nil
 }

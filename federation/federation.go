@@ -63,6 +63,11 @@ var ErrInvalidRemote = errors.New("federation: invalid remote")
 // (see [WithTimeout]). A zero deadline would wait forever on a hung remote.
 var ErrInvalidTimeout = errors.New("federation: invalid fetch timeout")
 
+// ErrInvalidClient is returned by [New] for [WithClient] given a nil client
+// (see [WithClient]). Every read path issues requests through it, so a nil
+// client would otherwise surface as a panic on the first read.
+var ErrInvalidClient = errors.New("federation: invalid HTTP client")
+
 const (
 	// defaultFetchTimeout is the per-fetch deadline for one remote request:
 	// connect, response headers, and body read together. It matches the root
@@ -143,7 +148,7 @@ type remoteState struct {
 // New creates a [Prober] over the given remotes. Construction validates
 // the invariants reads would otherwise have to enforce silently: at least
 // one remote, unique non-empty slash-free names, absolute http(s) URLs,
-// and a positive fetch timeout.
+// and a positive fetch timeout, and rejects a nil HTTP client.
 func New(remotes []Remote, opts ...Option) (*Prober, error) {
 	cfg := config{
 		client:  &http.Client{},
@@ -159,6 +164,13 @@ func New(remotes []Remote, opts ...Option) (*Prober, error) {
 			"%w: %v, must be positive (e.g. WithTimeout(5 * time.Second))",
 			ErrInvalidTimeout,
 			cfg.timeout,
+		)
+	}
+
+	if cfg.client == nil {
+		return nil, fmt.Errorf(
+			"%w: WithClient(nil); pass a *http.Client or omit the option to use the default",
+			ErrInvalidClient,
 		)
 	}
 

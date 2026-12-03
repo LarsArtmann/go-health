@@ -169,6 +169,12 @@ func TestNew_Validation(t *testing.T) {
 			wantErr: federation.ErrInvalidTimeout,
 		},
 		{
+			name:    "nil client",
+			remotes: []federation.Remote{good},
+			opts:    []federation.Option{federation.WithClient(nil)},
+			wantErr: federation.ErrInvalidClient,
+		},
+		{
 			name:    "valid baseline",
 			remotes: []federation.Remote{good},
 		},

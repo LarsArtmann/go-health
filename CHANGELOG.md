@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - `federation`: `Prober.ReadView() (health.Response, map[string]health.Status)` returns the merged document and the per-remote roll-up from a single fetch pass. It is exactly what `CachedResponse()` plus `SourceStatuses()` return, at half the bytes and allocations, so rows and per-remote verdicts describe one instant. Latch behavior is unchanged (the merged document's pass advances startup latches, as before). Rationale: the 2026-12-02 addendum in `docs/accessor-read-cost-design.md`.
 - `federation`: `BenchmarkMergedReadAndStatuses` gained a `read_view` shape.
+- `federation`: `Prober.HealthCheck(ctx)` implements `do.HealthcheckerWithContext`, so a federation registered in a samber/do injector takes part in the container's health cascade instead of counting as healthy by default. It wraps `health.ErrProbeUnhealthy` when the merged roll-up is `fail`.
+- `federation`: `ErrInvalidClient`, returned by `New` for `WithClient(nil)`.
 
 ### Changed
 
-- Nothing yet.
+- `federation`: `StartupHandler` answers 200 without fetching once every remote startup latch is set; polls of a started hub no longer cost one request per remote.
 
 ### Removed
 
@@ -22,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `federation`: a response body larger than the 1 MiB cap is now reported as `response body exceeds the 1048576 byte cap` on the remote's `name/reachable` row; it used to surface as an unrelated decode error.
+- `federation`: `WithClient(nil)` panics no more: `New` rejects it with `ErrInvalidClient` instead of the first read dereferencing a nil client.
 - Docs: `WithRefreshInterval` and `WithLiveThrottle` godoc, the package doc, README and FEATURES all said live mode "evaluates on every request". That is only true while no snapshot is published: `Start` publishes the boot-time batch even at interval zero, and readiness then serves it until a throttled live evaluation replaces it (`TestLiveMode_StartedProbeServesTheStartSnapshot`, `TestLiveMode_NeverStartedProbeEvaluatesPerRequest`, `TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot`). No behavior changed.
 
 ## [v0.10.0] - 2026-11-04

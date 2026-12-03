@@ -122,7 +122,9 @@ pulling the full document instead of a synthetic overall status.
 keys. It returns one entry per remote name from the same
 one-parallel-fetch-per-remote pass the merged read performs, so calling
 both costs two passes; callers that need both should prefer the merged
-view's namespaced checks or two reads.
+view's namespaced checks, or — since the 2026-12-02 addendum in
+[accessor-read-cost-design.md](accessor-read-cost-design.md) — the single
+`Prober.ReadView` pass, which answers both from the same fetches.
 
 - An unreachable or undecodable remote reports `fail` for itself,
   mirroring its synthetic `name/reachable` row.

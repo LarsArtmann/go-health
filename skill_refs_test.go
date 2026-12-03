@@ -42,13 +42,16 @@ func TestSkill_LinksResolveToReadmeHeadings(t *testing.T) {
 	t.Parallel()
 
 	skill := readSkill(t)
+
 	readme, err := os.ReadFile("README.md")
 	if err != nil {
 		t.Fatalf("read README.md: %v", err)
 	}
 
 	anchors := readmeAnchors(t, string(readme))
+
 	links := skillReadmeLinkPattern.FindAllStringSubmatch(skill, -1)
+
 	if len(links) == 0 {
 		t.Fatal("the skill links no README section")
 	}
@@ -68,6 +71,7 @@ func TestSkill_GuideLinksAndAnchorsExist(t *testing.T) {
 	t.Parallel()
 
 	skill := readSkill(t)
+
 	links := skillGuideLinkPattern.FindAllStringSubmatch(skill, -1)
 	if len(links) == 0 {
 		t.Fatal("the skill links no guide")
@@ -195,7 +199,7 @@ func TestSkill_IsARouter(t *testing.T) {
 		t.Error("the skill carries a code block; link the README or guide instead")
 	}
 
-	for _, line := range strings.Split(skill, "\n") {
+	for line := range strings.SplitSeq(skill, "\n") {
 		if strings.HasPrefix(line, "|") {
 			t.Errorf("the skill carries a table row %q; link the README or guide instead", line)
 		}
@@ -235,6 +239,7 @@ func packageDoc(t *testing.T) *doc.Package {
 
 	fileSet := token.NewFileSet()
 	parsedFiles := []*ast.File{}
+
 	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatalf("glob root package files: %v", err)
@@ -270,7 +275,7 @@ func readmeAnchors(t *testing.T, markdown string) map[string]bool {
 	anchors := map[string]bool{}
 	inFence := false
 
-	for _, line := range strings.Split(markdown, "\n") {
+	for line := range strings.SplitSeq(markdown, "\n") {
 		if strings.HasPrefix(line, "```") {
 			inFence = !inFence
 
@@ -291,6 +296,7 @@ func readmeAnchors(t *testing.T, markdown string) map[string]bool {
 		}
 
 		var slug strings.Builder
+
 		for _, char := range strings.TrimSpace(text) {
 			switch {
 			case unicode.IsLetter(char) || unicode.IsDigit(char):
@@ -316,6 +322,7 @@ func skillDescription(t *testing.T, skill string) string {
 	t.Helper()
 
 	lines := strings.Split(skill, "\n")
+
 	start := slices.Index(lines, skillDescriptionLine)
 	if start == -1 {
 		t.Fatalf(
@@ -328,6 +335,7 @@ func skillDescription(t *testing.T, skill string) string {
 
 	folded := []string{}
 	end := start + 1
+
 	for end < len(lines) {
 		text, ok := strings.CutPrefix(lines[end], skillDescriptionIndent)
 		if !ok {

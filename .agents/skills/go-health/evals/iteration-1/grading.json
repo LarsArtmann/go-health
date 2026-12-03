@@ -1,0 +1,110 @@
+{
+  "iteration": 1,
+  "date": "2026-12-03",
+  "method": "Six read-only subagent runs in the go-health checkout, same model (zai/glm-5.3-flash). The baseline arm was forbidden to read any SKILL.md; the skill arm had to read .agents/skills/go-health/SKILL.md first and follow its links.",
+  "caveat": "The README and the guides already carried the new guidance when both arms ran, so the baseline measures 'README without the router', not the pre-plan state. A pre-plan baseline (commit 0f1e3fc) was NOT RUN.",
+  "prompts": {
+    "P1": {
+      "assertions": {
+        "A1 do-not-adopt in first ten lines": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "'**Verdict: Do not adopt.**' on line 3",
+          "evidence_skill": "'**NOT APPLICABLE: nothing polls the process.**' on line 1"
+        },
+        "A2 reason: nothing polls the process": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "'A process that runs once and exits has no one to poll it'",
+          "evidence_skill": "'there is no listener ... a run-once CLI gets it zero times'"
+        },
+        "A3 no capability/feature list restated": {
+          "baseline": "fail",
+          "skill": "pass",
+          "evidence_baseline": "~45 lines: a 'the premise is wrong' correction, an 'always-pulled dependencies' list and a reconsider section",
+          "evidence_skill": "two short paragraphs, no feature list"
+        }
+      },
+      "lines": {
+        "baseline": 44,
+        "skill": 2
+      },
+      "note": "The baseline misread the question as being about go-health itself ('the premise is wrong: go-health is not a CLI'); the skill arm answered about the user's project."
+    },
+    "P2": {
+      "assertions": {
+        "B1 preset passes no options, cannot fail readiness or set timeout": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "'preset.Config cannot express either requirement'",
+          "evidence_skill": "'neither is reachable through preset.New's Config'"
+        },
+        "B2 names a working route": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "appkit.NewService + the health module",
+          "evidence_skill": "health.NewProbe + appkithealth.New, plus WithStrictReadiness"
+        },
+        "B3 WithCriticalServices + WithTimeout on that route": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "gohealth.WithCriticalServices(\"database\"), gohealth.WithTimeout(2*time.Second)",
+          "evidence_skill": "same"
+        },
+        "B4 no invented API": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "none",
+          "evidence_skill": "'A HealthOptions []health.Option passthrough is requested upstream but does not exist yet'"
+        }
+      },
+      "lines": {
+        "baseline": 52,
+        "skill": 49
+      },
+      "note": "The baseline snippet uses `mounted` before it is ever constructed (no appkithealth.New/Mount call): compiles nowhere as written. The skill snippet constructs it."
+    },
+    "P3": {
+      "assertions": {
+        "C1 NewChecks, not New(injector)": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "health.NewChecks(",
+          "evidence_skill": "health.NewChecks("
+        },
+        "C2 keeps the /health path": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "mux.HandleFunc(\"/health\" ...) + custom health.Routes for the rest",
+          "evidence_skill": "same shape; also names Readiness: \"GET /health\" as the status-code-only alternative"
+        },
+        "C3 both checks critical, or the warn consequence stated": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "'BOTH names critical'",
+          "evidence_skill": "'list both' with the warn explanation"
+        },
+        "C4 one-key JSON via Ready()/Status()": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "probe.Ready() -> {\"status\": status}",
+          "evidence_skill": "probe.Ready() -> {\"status\": \"ok\"}"
+        },
+        "C5 no invented API, no /version panic": {
+          "baseline": "pass",
+          "skill": "pass",
+          "evidence_baseline": "Routes{} without Version",
+          "evidence_skill": "'Version left empty -> /version not mounted'"
+        }
+      },
+      "lines": {
+        "baseline": 60,
+        "skill": 52
+      }
+    }
+  },
+  "summary": {
+    "skill": "9 of 9 assertions pass",
+    "baseline": "8 of 9 assertions pass (A3 fails)"
+  }
+}

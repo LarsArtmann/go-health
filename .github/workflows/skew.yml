@@ -46,7 +46,12 @@ jobs:
 
       - name: Report the whole table, then gate
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The default GITHUB_TOKEN is scoped to this repository, so every
+          # private consumer reads as "unreadable" (observed 2026-12-03: 11 of
+          # 16 rows). FLEET_READ_TOKEN, when the owner sets it, must be a
+          # fine-grained token with Contents: read on the consumer repos; it is
+          # named in the failure text until then.
+          GH_TOKEN: ${{ secrets.FLEET_READ_TOKEN || secrets.GITHUB_TOKEN }}
         # Two invocations: the first prints every row so the job log is the
         # evidence, the second decides the exit code.
         #
@@ -65,7 +70,9 @@ jobs:
         #
         # --allow-unchecked stays 0: an unreadable repo (token scope, rename,
         # rate limit) must fail, because "could not read" and "up to date" are
-        # indistinguishable in a green summary.
+        # indistinguishable in a green summary. The rows this job cannot read
+        # until FLEET_READ_TOKEN exists are the private consumers; the pin of
+        # each is still measured locally by `nix run .#skew -- --source local`.
         run: |
           nix run .#skew -- --source api --allow 999 || true
           nix run .#skew -- --source api --allow-unchecked 0

@@ -247,6 +247,9 @@ fi
 if [ "$unchecked" -gt "$allow_unchecked" ]; then
 	echo "fleet-skew: $unchecked consumer(s) could not be read, above the allowed $allow_unchecked" >&2
 	echo "fleet-skew: an unreadable repo is not an up-to-date repo — fix the source (gh auth login, missing checkout) or pass --allow-unchecked with a reason" >&2
+	if [ "$source" = api ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+		echo "fleet-skew: on CI the default GITHUB_TOKEN sees this repository only; set a FLEET_READ_TOKEN secret (fine-grained, Contents: read on the consumer repos) to read private consumers" >&2
+	fi
 	rc=1
 fi
 exit "$rc"

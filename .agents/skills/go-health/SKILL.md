@@ -77,7 +77,7 @@ Coming from a hand-rolled `/health` with a JSON contract callers depend on:
 ## 5. Reviewing or bumping an existing consumer
 
 1. Read the [Facts](../../../README.md#facts) block before quoting a limit;
-  do not derive one from source.
+   do not derive one from source.
 2. For the pinned version run `git ls-remote --tags` and `sort -V`; never
    plain `sort`. Then read that release's `Changed` rows in the CHANGELOG.
 3. Name the constructor path in use and whether its critical list can fail

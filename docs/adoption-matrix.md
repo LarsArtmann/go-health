@@ -2,8 +2,8 @@
 
 ## Fleet size (one number, one rule)
 
-**Counted 2026-12-03 by [`tools/fleet-count.sh`](../tools/fleet-count.sh):
-30 repositories** require go-health directly, meaning a `go.mod` line
+**30 repositories** require go-health directly (counted 2026-12-03 by
+[`tools/fleet-count.sh`](../tools/fleet-count.sh)), meaning a `go.mod` line
 `github.com/larsartmann/go-health vX` without an `// indirect` marker. Of
 those, 28 are applications and libraries and 2 are the bridge hosts (go-appkit,
 cqrs-htmx, each through several modules). The count covers the local
@@ -13,7 +13,6 @@ reach go-health only through a bridge are **not** in the number. Re-run the
 script to refresh it; the README "Fleet" section must carry the same number
 (`nix run .#docs-check` fails when they differ). The per-feature rows below
 predate this count (2026-10-02/09) and name adopters individually.
-
 
 **Date:** 2026-10-02 · **Method:** alias-safe `rg` over local checkouts of every known consumer
 (direct go-health imports + the go-appkit/cqrs-htmx bridges), go.mod requires

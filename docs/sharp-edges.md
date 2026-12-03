@@ -14,20 +14,20 @@ surprises someone who expected the lenient behavior.
 
 ## The edges
 
-| #   | Edge                                                                 | Source                                                            |
-| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1   | `DefaultRoutes()` mounts `/version`; an unstamped probe **panics**    | `handlers.go` `RegisterRoutes`                                    |
-| 2   | Default route patterns are method-qualified (`GET /healthz`)         | `handlers.go` `DefaultRoutes`                                     |
-| 3   | samber/do reports a never-invoked lazy service as healthy            | `samber/do` `HealthCheckWithContext`; `Start` critical-name check |
-| 4   | A non-critical failure is `warn`: **HTTP 200**                        | `classifier.go` `classify`                                        |
-| 5   | Critical vs non-critical is a name list, nothing else                | `WithCriticalServices`                                            |
-| 6   | `health.Off(detail)` is a visible row that never fails anything      | `types.go` `Off`, `classifier.go` `isOff`                         |
-| 7   | `NewChecks`/`NewWithHealthCheck` ignore `WithHealthRecorder`         | `new_with_recorder.go`, `ErrRecorderNotApplicable`                |
-| 8   | `WithTimeout` is one deadline for the whole batch                    | `WithTimeout`                                                     |
-| 9   | `since` resets on every status change and on process restart         | `tracker.go` `transitionTracker`                                  |
-| 10  | Drain order: `MarkShuttingDown` before closing the listener; `Shutdown` last, and it is one-way | `lifecycle.go` `Shutdown`, `MarkShuttingDown` |
-| 11  | A custom `Routes` value may carry any pattern, including conflicting ones | `handlers.go` `Routes`, `RegisterRoutes`                     |
-| 12  | Prometheus exposition is composition, not a feature                  | `WithEvaluationHook`, `prometheus_example_test.go`                |
+| #  | Edge                                                                                            | Source                                                            |
+| -- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1  | `DefaultRoutes()` mounts `/version`; an unstamped probe **panics**                              | `handlers.go` `RegisterRoutes`                                    |
+| 2  | Default route patterns are method-qualified (`GET /healthz`)                                    | `handlers.go` `DefaultRoutes`                                     |
+| 3  | samber/do reports a never-invoked lazy service as healthy                                       | `samber/do` `HealthCheckWithContext`; `Start` critical-name check |
+| 4  | A non-critical failure is `warn`: **HTTP 200**                                                  | `classifier.go` `classify`                                        |
+| 5  | Critical vs non-critical is a name list, nothing else                                           | `WithCriticalServices`                                            |
+| 6  | `health.Off(detail)` is a visible row that never fails anything                                 | `types.go` `Off`, `classifier.go` `isOff`                         |
+| 7  | `NewChecks`/`NewWithHealthCheck` ignore `WithHealthRecorder`                                    | `new_with_recorder.go`, `ErrRecorderNotApplicable`                |
+| 8  | `WithTimeout` is one deadline for the whole batch                                               | `WithTimeout`                                                     |
+| 9  | `since` resets on every status change and on process restart                                    | `tracker.go` `transitionTracker`                                  |
+| 10 | Drain order: `MarkShuttingDown` before closing the listener; `Shutdown` last, and it is one-way | `lifecycle.go` `Shutdown`, `MarkShuttingDown`                     |
+| 11 | A custom `Routes` value may carry any pattern, including conflicting ones                       | `handlers.go` `Routes`, `RegisterRoutes`                          |
+| 12 | Prometheus exposition is composition, not a feature                                             | `WithEvaluationHook`, `prometheus_example_test.go`                |
 
 ## 1. `DefaultRoutes()` mounts `/version`; an unstamped probe panics
 

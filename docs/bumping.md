@@ -23,11 +23,11 @@ to about an hour.
 
 Three modules pin go-health themselves and are released against one minor:
 
-| Companion                     | Import path                                  | Pins today |
-| ----------------------------- | -------------------------------------------- | ---------- |
-| go-health-dashboard           | `github.com/larsartmann/go-health-dashboard` | v0.10.0    |
-| go-appkit health module       | `github.com/larsartmann/go-appkit/health`    | v0.10.0    |
-| cqrs-htmx health module       | `github.com/larsartmann/cqrs-htmx/health`    | v0.10.0    |
+| Companion               | Import path                                  | Pins today |
+| ----------------------- | -------------------------------------------- | ---------- |
+| go-health-dashboard     | `github.com/larsartmann/go-health-dashboard` | v0.10.0    |
+| go-appkit health module | `github.com/larsartmann/go-appkit/health`    | v0.10.0    |
+| cqrs-htmx health module | `github.com/larsartmann/cqrs-htmx/health`    | v0.10.0    |
 
 Rule: if you import go-health directly **and** through a bridge, bump the
 bridge first and let `go mod tidy` raise go-health; never bump go-health past
@@ -35,13 +35,13 @@ the bridge (the bridge was released against its pin, and nothing else is tested)
 
 ## 3. Breaking windows so far
 
-| From → to   | What broke                                                             | Migration                                                                    |
-| ----------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| From → to          | What broke                                                                            | Migration                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | ≤ v0.8.x → v0.9.0  | `Response.InstanceID` is `health.InstanceID`, not `string`; `WithInstanceID` takes it | `health.NewInstanceID(hostname)`; read back with `.Get()`. Wire unchanged. |
-| ≤ v0.8.x → v0.9.0  | `Check.Since` renamed `Check.StatusSince`                              | `check.Since` → `check.StatusSince`. Wire (`since`) unchanged.               |
-| ≤ v0.8.x → v0.9.0  | `SanitizeResponse` deprecated (alias of `CoerceValidUTF8`)             | Rename the call; the alias works for the rest of v0.x.                       |
-| ≤ v0.9.x → v0.10.0 | `DefaultRoutes()` returns method-qualified patterns (`GET /healthz`)     | Code that used the fields as request paths must use the literal path.        |
-| ≤ v0.9.x → v0.10.0 | `RegisterRoutes` panics when `Routes.Version` is set on an unstamped probe | Add `WithVersion`, or set `routes.Version = ""`.                             |
+| ≤ v0.8.x → v0.9.0  | `Check.Since` renamed `Check.StatusSince`                                             | `check.Since` → `check.StatusSince`. Wire (`since`) unchanged.             |
+| ≤ v0.8.x → v0.9.0  | `SanitizeResponse` deprecated (alias of `CoerceValidUTF8`)                            | Rename the call; the alias works for the rest of v0.x.                     |
+| ≤ v0.9.x → v0.10.0 | `DefaultRoutes()` returns method-qualified patterns (`GET /healthz`)                  | Code that used the fields as request paths must use the literal path.      |
+| ≤ v0.9.x → v0.10.0 | `RegisterRoutes` panics when `Routes.Version` is set on an unstamped probe            | Add `WithVersion`, or set `routes.Version = ""`.                           |
 
 The full history, with every `Removed` row and its migration snippet, is in
 [CHANGELOG.md](../CHANGELOG.md). Each sharp edge above has a recipe in

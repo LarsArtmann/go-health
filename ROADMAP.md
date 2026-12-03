@@ -228,7 +228,7 @@ Raw ideas, none scheduled:
 Things we are deliberately NOT pursuing and why:
 
 - **Per-service timeout within this library:** samber/do already provides
-  `do.WithHealthCheckTimeout`. This library controls only the outer batch
+  `do.InjectorOpts.HealthCheckTimeout`. This library controls only the outer batch
   deadline. See [docs/timeout-design.md](docs/timeout-design.md).
 - **Direct logging:** Libraries must not make logging decisions for the host
   application. A `WithLogger` option was considered and rejected as

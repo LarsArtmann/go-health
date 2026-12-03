@@ -51,7 +51,7 @@ raw injector path cannot do (see `docs/check-metadata-design.md`).
 ## Non-goals
 
 - No per-check timeout knob: the batch deadline bounds everything; per-check
-  isolation stays the container's job (`do.WithHealthCheckTimeout`).
+  isolation stays the container's job (`do.InjectorOpts.HealthCheckTimeout`).
 - No ordered/dependent checks: health checks are independent by definition.
 - No API change to `New`/recorders: purely additive.
 

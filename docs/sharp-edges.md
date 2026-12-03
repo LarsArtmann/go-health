@@ -137,7 +137,7 @@ probe := health.NewWithRecorder(auditPlugin, health.WithCriticalServices("db"))
 The default 5s is shared by every check in one evaluation. A dependency that
 hangs steals time from every other check; they all report
 `context deadline exceeded` together. Per-service timeouts exist only on the
-samber/do path (`do.WithHealthCheckTimeout`, set at injector creation).
+samber/do path (`do.InjectorOpts.HealthCheckTimeout`, set at injector creation).
 
 ```go
 health.WithTimeout(2 * time.Second) // the batch, not one check

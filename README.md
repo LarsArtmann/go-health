@@ -8,7 +8,7 @@ Kubernetes-style health-probe SDK for Go. Bring a map of check functions or a [s
 
 Turns the three-probe Kubernetes pattern (liveness, readiness, startup) into a single `Probe` type with sensible defaults, critical/non-critical check classification, background caching, and shutdown awareness.
 
-> **Stability:** v0.10.0 alpha. The three-probe API surface is stable; internal details may change before v1.0. Two runtime dependencies sit in the module graph whether or not you call them: `samber/do` v2 (the injector-based constructor) and `go-branded-id` (the strong `InstanceID` type), plus the naming helper `samber/go-type-to-string` that do itself already requires. See [Facts](#install) for which code path touches each.
+> **Stability:** v0.11.0 alpha. The three-probe API surface is stable; internal details may change before v1.0. Two runtime dependencies sit in the module graph whether or not you call them: `samber/do` v2 (the injector-based constructor) and `go-branded-id` (the strong `InstanceID` type), plus the naming helper `samber/go-type-to-string` that do itself already requires. See [Facts](#install) for which code path touches each.
 
 ---
 
@@ -66,18 +66,18 @@ go get github.com/larsartmann/go-health
 
 ### Facts
 
-Checked against the source at v0.10.0 (2026-12-02). The [go-health skill](.agents/skills/go-health/SKILL.md) routes agents here instead of restating any of it.
+Checked against the source at v0.11.0 (2026-12-03). The [go-health skill](.agents/skills/go-health/SKILL.md) routes agents here instead of restating any of it.
 
 | Fact                            | Detail                                                                                                                                                                                                                                                     |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | samber/do is **not required**   | `NewChecks`, `NewWithHealthCheck`, `NewWithDetailedCheck` and `NewWithRecorder` build a probe with no injector. Only `New(injector, ...)` resolves do's health checker.                                                                                    |
-| What lands in your module graph | `github.com/samber/do/v2` v2.1.0, `github.com/samber/go-type-to-string` (do's own naming helper), `github.com/larsartmann/go-branded-id` (the `InstanceID` type). There is no dependency-free sub-module: `health/checks` imports the root package.        |
+| What lands in your module graph | `github.com/samber/do/v2` v2.1.0, `github.com/samber/go-type-to-string` (do's own naming helper), `github.com/larsartmann/go-branded-id` (the `InstanceID` type). There is no dependency-free sub-module to `go get`: the four packages ship in one module whose `go.mod` requires all three (`health/checks` itself imports nothing beyond the standard library).        |
 | One module, four packages       | `health` (the `Probe`, handlers, options), `health/checks` (stdlib check functions), `health/aggregate` (merge probes in one process), `health/federation` (merge probes over HTTP).                                                                       |
 | Default endpoints               | `DefaultRoutes()` mounts `GET /healthz`, `GET /readyz`, `GET /startupz` and `GET /version`. The version mount **panics at registration** on a probe without a `WithVersion` stamp; set `Routes.Version = ""` to leave it out.                              |
 | Grade is per check name         | A failure is 503 only for names in `WithCriticalServices`. Every other failure is `warn`: HTTP 200, visible in the body. `Start()` fails with `ErrUnknownCriticalService` for a critical name that never ran.                                              |
-| Timeout is per batch            | `WithTimeout` (default 5s) is one deadline shared by every check in a batch. Per-service timeouts exist only on the samber/do path (`do.WithHealthCheckTimeout`).                                                                                          |
+| Timeout is per batch            | `WithTimeout` (default 5s) is one deadline shared by every check in a batch. Per-service timeouts exist only on the samber/do path (`do.InjectorOpts.HealthCheckTimeout`, set at injector creation).                                                                                          |
 | Platforms                       | CI tests linux/amd64 only. The root, `aggregate` and `federation` packages are platform-independent Go (no cgo, no syscalls). `health/checks` **does not compile on Windows** (`checks.Disk` calls `syscall.Statfs`); `checks.Database` takes a `*sql.DB`. |
-| Latest release                  | v0.10.0 (2026-11-04). Verify with `git ls-remote --tags https://github.com/larsartmann/go-health` sorted by `sort -V`; see [Bumping go-health](docs/bumping.md).                                                                                           |
+| Latest release                  | v0.11.0 (2026-12-03). Verify with `git ls-remote --tags https://github.com/larsartmann/go-health` sorted by `sort -V`; see [Bumping go-health](docs/bumping.md).                                                                                           |
 
 ## Is this for you?
 
@@ -566,7 +566,7 @@ Sets the **batch-level** context deadline shared across ALL services in a single
 For **per-service** timeout isolation, configure samber/do's native option at injector creation time:
 
 ```go
-injector := do.NewWithOpts(do.WithHealthCheckTimeout(2 * time.Second))
+injector := do.NewWithOpts(&do.InjectorOpts{HealthCheckTimeout: 2 * time.Second})
 ```
 
 This library does not override that setting; it only controls the outer batch deadline. See [docs/timeout-design.md](docs/timeout-design.md) for the full analysis.

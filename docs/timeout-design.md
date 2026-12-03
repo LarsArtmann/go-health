@@ -67,8 +67,9 @@ human already has `Evaluate(ctx)` for programmatic access with any deadline.
    deadline shared across all services, not a per-service timeout.
 
 2. **Document the samber/do `HealthCheckTimeout` option** — users who need
-   per-service timeouts should set `do.NewWithOpts(do.WithHealthCheckTimeout(d))`
-   at injector creation time. This library should mention this in its doc.go.
+   per-service timeouts should set `HealthCheckTimeout` on `do.InjectorOpts`:
+   `do.NewWithOpts(&do.InjectorOpts{HealthCheckTimeout: d})`, at injector creation
+   time. This library should mention this in its doc.go.
 
 3. **Consider exposing per-service timeout** — either a new option
    (`WithPerServiceTimeout`) that configures the injector, or a doc-level

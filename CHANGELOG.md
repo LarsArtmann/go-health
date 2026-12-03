@@ -53,6 +53,7 @@ root `Probe` changes nowhere but in its live-mode godoc._
 - `federation`: a response body larger than the 1 MiB cap is now reported as `response body exceeds the 1048576 byte cap` on the remote's `name/reachable` row; it used to surface as an unrelated decode error.
 - `federation`: `WithClient(nil)` panics no more: `New` rejects it with `ErrInvalidClient` instead of the first read dereferencing a nil client.
 - Docs: `WithRefreshInterval` and `WithLiveThrottle` godoc, the package doc, README and FEATURES all said live mode "evaluates on every request". That is only true while no snapshot is published: `Start` publishes the boot-time batch even at interval zero, and readiness then serves it until a throttled live evaluation replaces it (`TestLiveMode_StartedProbeServesTheStartSnapshot`, `TestLiveMode_NeverStartedProbeEvaluatesPerRequest`, `TestLiveMode_ThrottleIsWhatRefreshesTheSnapshot`). No behavior changed.
+- The Fleet skew workflow passes `--source api` explicitly (the probe no longer falls back to local checkouts, which do not exist on CI) and prefers a `FLEET_READ_TOKEN` secret over the default `GITHUB_TOKEN`, which is scoped to this repository and reported every private consumer as unreadable. Without that secret the job stays red by design and names the fix.
 
 ## [v0.10.0] - 2026-11-04
 

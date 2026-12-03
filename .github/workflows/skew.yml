@@ -51,16 +51,21 @@ jobs:
         # evidence, the second decides the exit code.
         #
         # No allowance is hard-coded here: the default comes from
-        # tools/fleet-skew.allow, and that file is deleted now that the backlog
-        # is zero (16 of 16 consumers on the tagged release, measured
-        # 2026-10-28). If drift ever reappears, the fix is to bump the stale
-        # repo -- and only if that is impossible to write the exception down in
-        # a new allow file, which `nix run .#pre-tag` reads too, so this job and
-        # the release gate cannot disagree.
+        # tools/fleet-skew.allow (empty: the backlog was zero on 2026-10-28).
+        # If drift reappears, the fix is to bump the stale repo -- and only if
+        # that is impossible to write the exception down in that allow file,
+        # which `nix run .#pre-tag` reads too, so this job and the release
+        # gate cannot disagree.
+        #
+        # --source api is explicit: the script's auto mode used to fall to
+        # "local" on CI because its gh probe (gh api user) answers 403 under
+        # GITHUB_TOKEN, and the local source has no checkout root here. The
+        # script now probes rate_limit instead; the flag keeps the source
+        # independent of that probe either way.
         #
         # --allow-unchecked stays 0: an unreadable repo (token scope, rename,
         # rate limit) must fail, because "could not read" and "up to date" are
         # indistinguishable in a green summary.
         run: |
-          nix run .#skew -- --allow 999 || true
-          nix run .#skew -- --allow-unchecked 0
+          nix run .#skew -- --source api --allow 999 || true
+          nix run .#skew -- --source api --allow-unchecked 0

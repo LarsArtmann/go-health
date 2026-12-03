@@ -139,9 +139,13 @@ if [ -z "$latest" ]; then
 fi
 latest_minor=$(echo "$latest" | sed -E 's/^v([0-9]+)\.([0-9]+).*/\1.\2/')
 
+# The probe is an endpoint every token class may call. 'gh api user' answers
+# 403 under the CI's GITHUB_TOKEN (an installation token has no /user), which
+# made auto fall to --source local on every weekly run and fail for want of a
+# checkout root (red since 2026-11-02). 'rate_limit' is public to any token.
 gh_usable=0
 if command -v gh >/dev/null 2>&1; then
-	if timeout "$gh_timeout" gh api user --jq .login >/dev/null 2>&1; then
+	if timeout "$gh_timeout" gh api rate_limit >/dev/null 2>&1; then
 		gh_usable=1
 	fi
 fi

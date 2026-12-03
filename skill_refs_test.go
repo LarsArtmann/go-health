@@ -91,7 +91,12 @@ func TestSkill_GuideLinksAndAnchorsExist(t *testing.T) {
 		}
 
 		if fragment != "" && !readmeAnchors(t, string(body))[fragment] {
-			t.Errorf("skill link %q#%s: no heading in %s produces that fragment", path, fragment, resolved)
+			t.Errorf(
+				"skill link %q#%s: no heading in %s produces that fragment",
+				path,
+				fragment,
+				resolved,
+			)
 		}
 	}
 }
@@ -313,8 +318,12 @@ func skillDescription(t *testing.T, skill string) string {
 	lines := strings.Split(skill, "\n")
 	start := slices.Index(lines, skillDescriptionLine)
 	if start == -1 {
-		t.Fatalf("skill frontmatter has no %q line: a plain description ends at the first %q in its prose, "+
-			"and the loader rejects the skill", skillDescriptionLine, ": ")
+		t.Fatalf(
+			"skill frontmatter has no %q line: a plain description ends at the first %q in its prose, "+
+				"and the loader rejects the skill",
+			skillDescriptionLine,
+			": ",
+		)
 	}
 
 	folded := []string{}
@@ -341,8 +350,13 @@ func skillDescription(t *testing.T, skill string) string {
 		t.Fatal("the description block reaches the end of the file: the frontmatter never closes")
 	}
 
-	if terminator := lines[end]; terminator != "---" && !skillFrontmatterKeyPattern.MatchString(terminator) {
-		t.Fatalf("description block ends at %q, want %q or another frontmatter key", terminator, "---")
+	if terminator := lines[end]; terminator != "---" &&
+		!skillFrontmatterKeyPattern.MatchString(terminator) {
+		t.Fatalf(
+			"description block ends at %q, want %q or another frontmatter key",
+			terminator,
+			"---",
+		)
 	}
 
 	return strings.Join(folded, " ")

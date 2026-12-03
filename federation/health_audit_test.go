@@ -78,7 +78,11 @@ func TestStartupHandler_LatchedAnswersWithoutFetching(t *testing.T) {
 	handler.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/startupz", nil))
 
 	if first.Code != http.StatusOK || !fed.StartupComplete() {
-		t.Fatalf("first poll: code %d, latched %v; want 200 and a closed latch", first.Code, fed.StartupComplete())
+		t.Fatalf(
+			"first poll: code %d, latched %v; want 200 and a closed latch",
+			first.Code,
+			fed.StartupComplete(),
+		)
 	}
 
 	before := requests.Load()

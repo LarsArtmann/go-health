@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Nothing yet.
+
+### Changed
+
+- Nothing yet.
+
+### Removed
+
+- Nothing yet.
+
+### Fixed
+
+- Nothing yet.
+
+## [v0.11.0] - 2026-12-03
+
+_Federation release: a hub reads its merged document and its per-remote
+verdicts from one fetch pass (`ReadView`), a federation registered in a
+samber/do injector joins the container's health cascade (`HealthCheck`), a
+latched `StartupHandler` answers without fetching, and `New` rejects
+`WithClient(nil)` at construction instead of panicking on the first read.
+Nothing breaks: the Go API only grows, the wire format is untouched, and the
+root `Probe` changes nowhere but in its live-mode godoc._
+
+### Added
+
 - `federation`: `Prober.ReadView() (health.Response, map[string]health.Status)` returns the merged document and the per-remote roll-up from a single fetch pass. It is exactly what `CachedResponse()` plus `SourceStatuses()` return, at half the bytes and allocations, so rows and per-remote verdicts describe one instant. Latch behavior is unchanged (the merged document's pass advances startup latches, as before). Rationale: the 2026-12-02 addendum in `docs/accessor-read-cost-design.md`.
 - `federation`: `BenchmarkMergedReadAndStatuses` gained a `read_view` shape.
 - `federation`: `Prober.HealthCheck(ctx)` implements `do.HealthcheckerWithContext`, so a federation registered in a samber/do injector takes part in the container's health cascade instead of counting as healthy by default. It wraps `health.ErrProbeUnhealthy` when the merged roll-up is `fail`.
@@ -74,7 +100,6 @@ quietly disagree._
 
 - `health.InstanceID`, a branded strong type for replica identifiers (`github.com/larsartmann/go-branded-id` v0.7.0, now a direct dependency), with the `health.NewInstanceID(string)` constructor: `WithInstanceID("pod-abc")` no longer compiles — a replica identifier cannot be confused with any other string at compile time.
 - `nix run .#fuzz-registry` (also `checks.fuzz-registry`, part of `.#gates`) diffs both fuzz apps in `flake.nix` against the `Fuzz*` targets in the tree and against each other, so a new target can no longer be written and silently never fuzzed. Backed by `tools/fuzz-registry-check.sh`.
-- The Fleet skew workflow passes `--source api` explicitly (the probe no longer falls back to local checkouts, which do not exist on CI) and prefers a `FLEET_READ_TOKEN` secret over the default `GITHUB_TOKEN`, which is scoped to this repository and reported every private consumer as unreadable. Without that secret the job stays red by design and names the fix.
 - `docs-check` grew two drift rules: `[Unreleased]` must document something while HEAD is past the latest tag, and `docs/federation-design.md`'s fenced go API block must match federation's exported surface in both directions (it was missing `SourceStatuses` and `Healthz` while both shipped).
 - `docs/ARCHITECTURE.md` now carries the per-file source map, the sub-package contracts and the test-file layout, moved out of `AGENTS.md` to keep that file under its 220-line preflight cap.
 - `nix run .#recorder-audit` (evidence log: `docs/recorder-miswire-audit.md`) scans every local fleet checkout for `WithHealthRecorder` passed to a function-path constructor — the wiring that v0.8.0 rejects at `Start` but every consumer pinned below it still drops silently. 0 findings over 8,507 files.
@@ -618,7 +643,8 @@ First public release. Three-probe Kubernetes health-probe SDK for samber/do v2.
 - Comprehensive test suite with race detector coverage.
 - `example_test.go` with runnable examples.
 
-[Unreleased]: https://github.com/larsartmann/go-health/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/larsartmann/go-health/compare/v0.11.0...HEAD
+[v0.11.0]: https://github.com/larsartmann/go-health/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/larsartmann/go-health/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/larsartmann/go-health/compare/v0.8.1...v0.9.0
 [v0.8.1]: https://github.com/larsartmann/go-health/compare/v0.8.0...v0.8.1

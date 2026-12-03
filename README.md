@@ -977,12 +977,16 @@ breaking windows, tag verification with `sort -V`:
 
 ## Fleet
 
-go-health is used across the LarsArtmann fleet: **15 direct consumers** plus
-**16 more indirectly** through two bridge modules (cqrs-htmx and go-appkit).
-Four implementation patterns cover the fleet (injector + critical services,
-check-func maps, recorder bridges, framework bridges). The per-feature adoption
-matrix and the pattern map live in
-[docs/adoption-matrix.md](docs/adoption-matrix.md).
+**30 repositories** in the LarsArtmann fleet require go-health directly, counted
+2026-12-03 by [`tools/fleet-count.sh`](tools/fleet-count.sh): a `go.mod` line
+`github.com/larsartmann/go-health vX` without an `// indirect` marker. Of
+those, 28 are applications and libraries and 2 are the bridge hosts (go-appkit,
+cqrs-htmx); services that reach go-health only through a bridge are not in the
+number. The counting rule is the one in
+[docs/adoption-matrix.md](docs/adoption-matrix.md#fleet-size-one-number-one-rule),
+which also holds the per-feature adoption matrix. Four implementation patterns
+cover the fleet (injector + critical services, check-func maps, recorder
+bridges, framework bridges).
 
 ## Contributing
 

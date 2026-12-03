@@ -1,5 +1,5 @@
 {
-  description = "go-health — Kubernetes health-probe SDK for samber/do v2";
+  description = "go-health — Kubernetes-style health-probe SDK for Go (check functions or a samber/do injector)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -208,6 +208,19 @@
               agents_lines="$(wc -l < AGENTS.md)"
               if [ "$agents_lines" -gt 220 ]; then
                 drift "AGENTS.md is ''${agents_lines} lines, over the 220-line preflight cap (move detail to docs/INDEX.md)"
+              fi
+
+              # One fleet number: README "Fleet" and docs/adoption-matrix.md
+              # "Fleet size" must carry the same count. The number itself is
+              # measured on the host (tools/fleet-count.sh walks ~/projects,
+              # which the sandbox does not have); this pins the two homes to
+              # each other so an edit to one cannot leave the other stale.
+              fleet_readme="$(grep -oE '\*\*[0-9]+ repositories\*\*' README.md | head -n1 | grep -oE '[0-9]+' || true)"
+              fleet_matrix="$(grep -oE '[0-9]+ repositories\*\* require go-health directly' docs/adoption-matrix.md | grep -oE '^[0-9]+' | head -n1 || true)"
+              if [ -z "$fleet_readme" ] || [ -z "$fleet_matrix" ]; then
+                drift "fleet count not found in README (**N repositories**) or docs/adoption-matrix.md (N repositories** require go-health directly)"
+              elif [ "$fleet_readme" != "$fleet_matrix" ]; then
+                drift "README says $fleet_readme repositories, docs/adoption-matrix.md says $fleet_matrix; re-run tools/fleet-count.sh and align both"
               fi
 
               # [Unreleased] truth: when HEAD has moved past the latest tag the

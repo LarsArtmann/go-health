@@ -217,6 +217,7 @@ func (p *Prober) LivenessHandler() http.HandlerFunc
 func (p *Prober) ReadinessHandler() http.HandlerFunc
 func (p *Prober) StartupHandler() http.HandlerFunc
 func (p *Prober) Healthz() http.HandlerFunc // single-endpoint view for LBs without kubelet probes
+func (p *Prober) HealthCheck(ctx context.Context) error // do.HealthcheckerWithContext; fail wraps health.ErrProbeUnhealthy, warn stays healthy
 func (p *Prober) StartupComplete() bool
 func (p *Prober) RegisterRoutes(mux *http.ServeMux, routes health.Routes)
 ```

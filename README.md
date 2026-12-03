@@ -512,9 +512,11 @@ for the unauthenticated-probe threat model and consumer hardening checklist.
 - **Liveness never checks dependencies** — returns in microseconds, always 200. Prevents restart cascades.
 - **Readiness gates on critical services only** — non-critical failures set status to `warn` (HTTP 200, degraded).
 - **Startup latches** — once all critical services pass, always returns 200 without re-checking.
+- **No container needed** — `NewChecks` builds the probe from a map of named check functions; `New(injector, ...)` is the samber/do path, not a requirement.
 - **Per-check metadata** — every check reports `since` (how long it has been in its current status, probe-observed transition tracking) and `duration_ns` when its executor reports timing (`NewWithDetailedCheck`, `DetailedHealthRecorder`); both omitted when unknown.
 - **Background caching** (1s default) — kubelet/LB polling doesn't hammer dependencies.
 - **Shutdown-aware** — `Shutdown()` flips readiness to 503 immediately; liveness stays 200.
+- **`aggregate` and `federation`** — merge probes in one process or over HTTP into one surface. Passive, no goroutines of their own; per-process scalars (`version`, `uptime`, `instance_id`) do not survive a merge. One production consumer today (the dashboard's hub).
 - **Method-set enforcement** — `WithAllowedMethods(...)` rejects non-allowed methods with 405 and a sorted `Allow` header (calling it with no arguments restricts to GET).
 - **Build-version endpoint** — `health.VersionHandler(stamp)` serves the binary's ldflags/VCS version as `{"version":"..."}` next to the health routes; identity, not health (no checks, always 200, unaffected by shutdown, GET-only 405 unconditionally).
 - **Programmatic health API** — `Status()`, `Alive()`, `Ready()`, `AwaitReady(ctx)`, `Healthz()` — query health without spinning up HTTP; register the probe in its own injector via `HealthCheck`.
@@ -912,7 +914,7 @@ With `failureThreshold: 30` and `periodSeconds: 10`, the startup probe allows up
 health: unknown critical service: databse (no check ran under this name; fix WithCriticalServices or the check registration)
 ```
 
-Fix the typo, or register/emit a check under that name before calling `Start` (with samber/do: provide the service and eagerly invoke it). See [docs/start-validation-design.md](docs/start-validation-design.md). Match the sentinel with `errors.Is(err, health.ErrUnknownCriticalService)`.
+Fix the typo, or register/emit a check under that name before calling `Start` (with samber/do: provide the service and eagerly invoke it). See [Sharp Edges §3](docs/sharp-edges.md#3-samberdo-reports-a-never-invoked-lazy-service-as-healthy) and [docs/start-validation-design.md](docs/start-validation-design.md). Match the sentinel with `errors.Is(err, health.ErrUnknownCriticalService)`.
 
 ### Startup probe always returns 200 immediately
 
@@ -923,21 +925,55 @@ samber/do v2.1.0 reports never-invoked lazy services as healthy (nil error) in `
 do.MustInvokeNamed[*Database](injector, "database")
 ```
 
+Recipe and the `Start` guard: [Sharp Edges §3](docs/sharp-edges.md#3-samberdo-reports-a-never-invoked-lazy-service-as-healthy).
+
 ### Readiness returns 503 but my service is fine
 
-Check whether the failing service is marked as critical. Non-critical failures return 200 (degraded), not 503. Only critical service failures or shutdown state produce 503.
+Check whether the failing service is marked as critical. Non-critical failures return 200 (degraded), not 503. Only critical service failures or shutdown state produce 503. Which names are critical is decided by exactly one list: [Sharp Edges §4 and §5](docs/sharp-edges.md#5-critical-vs-non-critical-is-a-name-list-nothing-else).
 
 ### Health checks timing out
 
-The default timeout is 5 seconds shared across ALL services. If one service is slow, it steals time from every other check. Either increase the batch timeout via `WithTimeout`, or configure per-service timeouts via `do.WithHealthCheckTimeout` at injector creation time.
+The default timeout is 5 seconds shared across ALL services. If one service is slow, it steals time from every other check. Either increase the batch timeout via `WithTimeout`, or configure per-service timeouts via `do.WithHealthCheckTimeout` at injector creation time. [Sharp Edges §8](docs/sharp-edges.md#8-withtimeout-is-one-deadline-for-the-whole-batch).
 
 ### 405 Method Not Allowed with an `Allow` header
 
 A method-set guard is active (`WithAllowedMethods`). The `Allow` header lists every accepted method, sorted. Add the missing method to the set — or remove the guard — if a caller (e.g. a load balancer sending HEAD) is legitimate.
 
+### `RegisterRoutes` panics about `Routes.Version`
+
+`DefaultRoutes()` mounts `GET /version`, and that mount refuses a probe without a build stamp: add `health.WithVersion(version)` or set `routes.Version = ""`. [Sharp Edges §1](docs/sharp-edges.md#1-defaultroutes-mounts-version-an-unstamped-probe-panics).
+
+### Readiness is 200 but a check is failing
+
+That check is not in `WithCriticalServices`, so its failure is `warn`. Name it to make it 503. [Sharp Edges §4](docs/sharp-edges.md#4-a-non-critical-failure-is-warn-http-200).
+
 ### pkg.go.dev shows old docs
 
 pkg.go.dev picks up new versions from the module proxy with propagation lag (up to ~1h after tagging). If the latest tag is still missing, wait and re-check; the proxy itself (`go get module@version`) works immediately.
+
+## Sharp Edges
+
+Twelve behaviors that reviewers found by accident, each with its recipe: the
+`/version` stamp-or-panic, lazy services, `warn` staying 200, `health.Off`,
+the batch-only timeout, drain order and more. [docs/sharp-edges.md](docs/sharp-edges.md).
+
+## Replacing a hand-rolled health endpoint
+
+Keep the path and the 200/503 contract, gain per-check rows, liveness and the
+startup latch, in fifteen lines: [docs/replacing-your-health.md](docs/replacing-your-health.md)
+(runs as `ExampleNewChecks_keepHandRolledContract`).
+
+## Ways to reach go-health
+
+Direct, go-appkit preset, go-appkit `health` module, cqrs-htmx `health`
+module, dashboard: what each passes through and the preset's zero-option gap.
+[docs/ways-to-reach.md](docs/ways-to-reach.md).
+
+## Bumping go-health
+
+Lockstep with the dashboard and bridge modules, the v0.9.0 and v0.10.0
+breaking windows, tag verification with `sort -V`:
+[docs/bumping.md](docs/bumping.md).
 
 ## Fleet
 
@@ -966,6 +1002,8 @@ nix run .#lint       # Run golangci-lint
 - [ROADMAP.md](ROADMAP.md) — long-term direction and non-goals
 - [docs/DOMAIN_LANGUAGE.md](docs/DOMAIN_LANGUAGE.md) — domain glossary
 - [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.1 spec for the three probes
+
+Guides: [sharp edges](docs/sharp-edges.md) · [replace a hand-rolled endpoint](docs/replacing-your-health.md) · [ways to reach go-health](docs/ways-to-reach.md) · [bumping](docs/bumping.md)
 
 Design notes: [timeout](docs/timeout-design.md) · [panic recovery](docs/panic-recovery-design.md) · [middleware](docs/middleware-design.md) · [Prometheus exposition](docs/prometheus-exposition-design.md) · [OpenAPI](docs/openapi-design.md) · [classification 2.0](docs/classification-2.0-design.md) · [multi-tenant](docs/multi-tenant-design.md) · [starting status](docs/starting-status-design.md) · [content negotiation (rejected)](docs/content-negotiation-design.md) · [`WithPlugin` → `WithHealthRecorder` migration](docs/migration-plugin-to-recorder.md) · [ADRs](docs/adr/)
 

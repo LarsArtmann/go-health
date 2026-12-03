@@ -1,6 +1,8 @@
-// Package health provides a health-probe SDK for samber/do v2 containers. It
-// turns the three-probe Kubernetes pattern (liveness, readiness, startup) into
-// a single [Probe] type with sensible defaults.
+// Package health provides a Kubernetes-style health-probe SDK for Go. Bring
+// a map of check functions ([NewChecks]) or a samber/do v2 injector ([New]);
+// the library takes either, and samber/do is not required. It turns the
+// three-probe Kubernetes pattern (liveness, readiness, startup) into a
+// single [Probe] type with sensible defaults.
 //
 // The package separates three distinct concerns that are often wrongly
 // conflated into a single /health endpoint:
@@ -11,29 +13,10 @@
 //
 // # Quick Start
 //
-//	injector := do.New()
-//
-//	// ... register and invoke services ...
-//
-//	probe := health.New(injector,
-//	    health.WithCriticalServices("database", "redis"),
-//	    health.WithVersion("1.0.0"),
-//	)
-//
-//	if err := probe.Start(ctx); err != nil {
-//	    log.Fatal(err)
-//	}
-//	defer probe.Shutdown()
-//
-//	mux := http.NewServeMux()
-//	probe.RegisterRoutes(mux, health.DefaultRoutes())
-//
-// # Container-Free Quick Start (NewChecks)
-//
-// No samber/do injector anywhere in your app? [NewChecks] builds the same
-// probe from a named-check map — one [CheckFunc] per dependency. The three
-// probes then share ONE set of check functions, so liveness, readiness, and
-// startup can never disagree about the world:
+// No container needed: [NewChecks] builds the probe from a named-check map,
+// one [CheckFunc] per dependency. The three probes then share ONE set of
+// check functions, so liveness, readiness, and startup can never disagree
+// about the world:
 //
 //	probe := health.NewChecks(map[string]health.CheckFunc{
 //	    "database": func(ctx context.Context) error { return db.PingContext(ctx) },
@@ -52,6 +35,29 @@
 // [WithRefreshInterval] zero there is no background loop and no [Probe.Start]
 // ceremony — construct and route. (A readiness handler over the same probe is
 // the continuous gate; /startupz latches 503 until the checks first pass.)
+//
+// The README Quick Start adds [WithVersion], [Probe.Start] and
+// [DefaultRoutes]; DefaultRoutes mounts GET /version and panics at
+// registration on a probe without a stamp.
+//
+// # If You Use samber/do
+//
+//	injector := do.New()
+//
+//	// ... register and invoke services ...
+//
+//	probe := health.New(injector,
+//	    health.WithCriticalServices("database", "redis"),
+//	    health.WithVersion("1.0.0"),
+//	)
+//
+//	if err := probe.Start(ctx); err != nil {
+//	    log.Fatal(err)
+//	}
+//	defer probe.Shutdown()
+//
+//	mux := http.NewServeMux()
+//	probe.RegisterRoutes(mux, health.DefaultRoutes())
 //
 // # Configured-Off Checks (Intentional Absence)
 //

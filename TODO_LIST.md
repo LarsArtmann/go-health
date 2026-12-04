@@ -49,10 +49,10 @@ is pin-only. Bump the three companions first (go-health-dashboard, go-appkit
 `health`, cqrs-htmx `health`; see [docs/bumping.md](docs/bumping.md)), then the
 direct consumers.
 
-| Task                                                                                                | Status | Impact | Effort | Evidence / next action                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------- | ------ | ------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                                                                                                  | Status | Impact | Effort | Evidence / next action                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------- | ------ | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fleet bump to v0.11.0** — `go get github.com/larsartmann/go-health@v0.11.0` + build + test per repo | TODO   | High   | ~3h    | Pin-only for every repo (no breaking change); bridges first, never past a bridge. Measured before the tag: 14 of 16 on v0.10.0, two on v0.8.1. Delete `tools/fleet-skew.allow` and its `.reason` when the last repo lands. |
-| **go-taskqueue direction** (owner question, carried from the 2026-11-04 status report §q3)          | TODO   | Med    | —      | `WithInformational` design note is PROPOSED demand-gated: pass-detail field vs informational tier vs dropping the green notes. Blocks the go-taskqueue → `NewChecks` port below.        |
+| **go-taskqueue direction** (owner question, carried from the 2026-11-04 status report §q3)            | TODO   | Med    | —      | `WithInformational` design note is PROPOSED demand-gated: pass-detail field vs informational tier vs dropping the green notes. Blocks the go-taskqueue → `NewChecks` port below.                                           |
 
 ## The consumption gap (the wave is released and now being adopted)
 

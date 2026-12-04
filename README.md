@@ -66,7 +66,7 @@ go get github.com/larsartmann/go-health
 
 ### Facts
 
-Checked against the source at v0.11.0 (2026-12-03). The [go-health skill](.agents/skills/go-health/SKILL.md) routes agents here instead of restating any of it.
+Checked against the source at v0.11.0 (2026-12-04). The [go-health skill](.agents/skills/go-health/SKILL.md) routes agents here instead of restating any of it.
 
 | Fact                            | Detail                                                                                                                                                                                                                                                     |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Checked against the source at v0.11.0 (2026-12-03). The [go-health skill](.agent
 | Grade is per check name         | A failure is 503 only for names in `WithCriticalServices`. Every other failure is `warn`: HTTP 200, visible in the body. `Start()` fails with `ErrUnknownCriticalService` for a critical name that never ran.                                              |
 | Timeout is per batch            | `WithTimeout` (default 5s) is one deadline shared by every check in a batch. Per-service timeouts exist only on the samber/do path (`do.InjectorOpts.HealthCheckTimeout`, set at injector creation).                                                                                          |
 | Platforms                       | CI tests linux/amd64 only. The root, `aggregate` and `federation` packages are platform-independent Go (no cgo, no syscalls). `health/checks` **does not compile on Windows** (`checks.Disk` calls `syscall.Statfs`); `checks.Database` takes a `*sql.DB`. |
-| Latest release                  | v0.11.0 (2026-12-03). Verify with `git ls-remote --tags https://github.com/larsartmann/go-health` sorted by `sort -V`; see [Bumping go-health](docs/bumping.md).                                                                                           |
+| Latest release                  | v0.11.0 (2026-12-04). Verify with `git ls-remote --tags https://github.com/larsartmann/go-health` sorted by `sort -V`; see [Bumping go-health](docs/bumping.md).                                                                                           |
 
 ## Is this for you?
 

@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Nothing yet.
 
-## [v0.11.0] - 2026-12-03
+## [v0.11.0] - 2026-12-04
 
 _Federation release: a hub reads its merged document and its per-remote
 verdicts from one fetch pass (`ReadView`), a federation registered in a

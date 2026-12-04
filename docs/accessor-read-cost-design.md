@@ -121,6 +121,14 @@ Bytes and allocations halve, as the original record predicted for one pass
 instead of two. The single `fetchAll` count is pinned by
 `TestReadView_OneFetchPerRemote`.
 
+Re-measured 2026-12-03 on HEAD after the federation hardening (body cap,
+client validation, `HealthCheck`), same shape: `both` 70.1-70.3 kB /
+696-697 allocs, `read_view` 34.9-35.8 kB / 349-351 allocs. The halving is
+unchanged by the hardening. The ns/op columns of that run (about 2x the
+table above for every sub-benchmark, `merged_only` included) are not
+comparable: the host sat at load 280. Compare time columns only between runs
+on a quiet machine; bytes and allocations are load-independent.
+
 ### What stays rejected
 
 Memoizing reads behind a window is still rejected: `ReadView` retains nothing,

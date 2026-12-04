@@ -40,17 +40,18 @@ Plan of record with 25 milestones and 117 sub-tasks:
 | Owner decision: per-check severity override go/no-go (M23)                                                                                                                                                                                                                                   | BLOCKED     | Med    | 30min  | `docs/check-severity-override-design.md` is PROPOSED; go-taskqueue, Cyberdom, dnsblockd wait on it. Ties to the blocked go-taskqueue row below.                                                                                                                                    |
 | Cross-repo: go-appkit preset `HealthOptions` passthrough + `HealthOptions` passthrough issue (M20; the `NoDashboard` panic claim was retired: current appkit zeroes `Routes.Version`); hand-offs to five fit-not-adopted repos (M17); cross-links from three sibling skills (M16)            | TODO        | High   | 3h     | Needs source-level verification on current appkit before filing (`verify-before-filing`), then the owner's push or post.                                                                                                                                                           |
 
-## The v0.9.0 adoption wave (release cut 2026-11-04; fleet measured the same day)
+## The v0.11.0 adoption wave (release cut 2026-12-04; fleet measured right before the tag)
 
-`nix run .#skew` immediately after the tag: **most of the fleet is a minor
-behind v0.9.0** — the normal state the week after a release. The wire is
-unchanged, so only Go consumers reading `Check.Since` (now `StatusSince`) or
-calling `SanitizeResponse` need code edits; pin-only bumps are mechanical.
-go-health-dashboard is already on v0.9.0 with the rename applied (b443480).
+`nix run .#skew` right before the v0.11.0 tag: **14 of 16 consumers on
+v0.10.0, KeyHolderAI and nsfw-classifier still on v0.8.1**, so the tag makes
+all 16 a minor behind. Nothing breaks and the wire is unchanged, so every bump
+is pin-only. Bump the three companions first (go-health-dashboard, go-appkit
+`health`, cqrs-htmx `health`; see [docs/bumping.md](docs/bumping.md)), then the
+direct consumers.
 
 | Task                                                                                                | Status | Impact | Effort | Evidence / next action                                                                                                                                                                  |
 | --------------------------------------------------------------------------------------------------- | ------ | ------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fleet bump to v0.9.0** — `go get github.com/larsartmann/go-health@v0.9.0` + build + test per repo | TODO   | High   | ~3h    | Pin-only for most; rename sites are inventoried in the CHANGELOG Breaking entries. Weekly skew (Mondays 06:17) stays red until this closes — that alarm is the design, not an incident. |
+| **Fleet bump to v0.11.0** — `go get github.com/larsartmann/go-health@v0.11.0` + build + test per repo | TODO   | High   | ~3h    | Pin-only for every repo (no breaking change); bridges first, never past a bridge. Measured before the tag: 14 of 16 on v0.10.0, two on v0.8.1. Delete `tools/fleet-skew.allow` and its `.reason` when the last repo lands. |
 | **go-taskqueue direction** (owner question, carried from the 2026-11-04 status report §q3)          | TODO   | Med    | —      | `WithInformational` design note is PROPOSED demand-gated: pass-detail field vs informational tier vs dropping the green notes. Blocks the go-taskqueue → `NewChecks` port below.        |
 
 ## The consumption gap (the wave is released and now being adopted)

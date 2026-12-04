@@ -3,7 +3,7 @@
 The federation release. A hub now reads its merged health document and every
 remote's own verdict from **one** fetch pass (`Prober.ReadView()`), a
 federation registered in a samber/do injector **joins the container's health
-cascade** instead of counting as healthy by default (`Promer.HealthCheck`),
+cascade** instead of counting as healthy by default (`Prober.HealthCheck`),
 a started hub's startup poll **stops re-fetching every remote** on each kubelet
 probe, and `WithClient(nil)` fails at construction instead of panicking on the
 first read. **Nothing breaks**: the Go API only grows and the wire format is
